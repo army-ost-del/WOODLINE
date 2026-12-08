@@ -1818,7 +1818,7 @@ const camera = new THREE.PerspectiveCamera(64, innerWidth / innerHeight, 0.1, 14
 // to SwiftShader (software). Create the canvas and context first, confirm
 // the GPU, then hand the canvas to Three.js.
 let _cv = document.createElement('canvas');
-const _attrs = { alpha: false, antialias: !HAS_TOUCH, depth: true, stencil: false, failIfMajorPerformanceCaveat: false };
+const _attrs = { alpha: false, antialias: false, depth: true, stencil: false, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: false };
 let _gl = _cv.getContext('webgl2', _attrs) || _cv.getContext('webgl', _attrs);
 let GPU_NAME = 'unknown';
 if (_gl) {
@@ -1835,7 +1835,10 @@ if (_gl) {
   }
 }
 const renderer = new THREE.WebGLRenderer({ canvas: _cv, context: _gl, antialias: !HAS_TOUCH, alpha: false, stencil: false });
-renderer.setPixelRatio(HAS_TOUCH ? 1 : Math.min(devicePixelRatio, 2));
+// Cap internal resolution. High-DPI Android (DPR 2.6-3.0) shades 6-9x more
+// pixels than 1080p. Mobile caps at 1.0; desktop at 2.0.
+const MAX_DPR = HAS_TOUCH ? 1.0 : 2.0;
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, MAX_DPR));
 renderer.setSize(innerWidth, innerHeight);
 renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -1949,7 +1952,9 @@ const NX = 200, NZ = Math.round(T_Z0 - T_Z1);
   dirtTex.wrapS = dirtTex.wrapT = THREE.RepeatWrapping;
   dirtTex.encoding = THREE.sRGBEncoding;
   const dirtMat = new THREE.MeshLambertMaterial({
-    map: dirtTex, vertexColors: true, transparent: true, depthWrite: false,
+    map: dirtTex, vertexColors: true,
+    transparent: !HAS_TOUCH, depthWrite: HAS_TOUCH,
+    alphaTest: HAS_TOUCH ? 0.5 : 0,
     polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
   });
   const dirtOverlay = new THREE.Mesh(dirtGeo, dirtMat);
@@ -2097,6 +2102,12 @@ const NX = 200, NZ = Math.round(T_Z0 - T_Z1);
       g.applyMatrix4(p.worldMatrix);
       if (!g.getAttribute('normal')) g.computeVertexNormals();
       p.material.side = THREE.DoubleSide;
+      // Foliage: convert BLEND to alpha-cutout so Early-Z works on Adreno.
+      if (part === 'cluster' && p.material.transparent) {
+        p.material.transparent = false;
+        p.material.alphaTest = 0.4;
+        p.material.depthWrite = true;
+      }
       byTree[treeName][part] = { geo: g, mat: p.material };
     });
     Object.keys(byTree).forEach(function (treeName) {
