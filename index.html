@@ -1809,14 +1809,29 @@ const IS_MOBILE = MODE === 'mobile' || (MODE !== 'pc' && AUTO_MOBILE);
 const HAS_TOUCH = IS_MOBILE;
 const IS_SMALL_TOUCH = IS_MOBILE;
 const camera = new THREE.PerspectiveCamera(64, innerWidth / innerHeight, 0.1, 1400);
-const renderer = new THREE.WebGLRenderer({
-  antialias: !HAS_TOUCH,
-  powerPreference: 'high-performance',
-  alpha: false,
-  stencil: false,
-  depth: true
-});
-renderer.setPixelRatio(HAS_TOUCH ? 0.75 : Math.min(devicePixelRatio, 2));
+// Force a hardware WebGL context. On some Android Chrome builds,
+// powerPreference:'high-performance' or a late context create falls back
+// to SwiftShader (software). Create the canvas and context first, confirm
+// the GPU, then hand the canvas to Three.js.
+let _cv = document.createElement('canvas');
+const _attrs = { alpha: false, antialias: !HAS_TOUCH, depth: true, stencil: false, failIfMajorPerformanceCaveat: false };
+let _gl = _cv.getContext('webgl2', _attrs) || _cv.getContext('webgl', _attrs);
+let GPU_NAME = 'unknown';
+if (_gl) {
+  const dbg = _gl.getExtension('WEBGL_debug_renderer_info');
+  if (dbg) GPU_NAME = _gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || 'unknown';
+  if (/swiftshader|llvmpipe|software/i.test(GPU_NAME)) {
+    const cv2 = document.createElement('canvas');
+    const gl2 = cv2.getContext('webgl2', { alpha: false, antialias: false }) || cv2.getContext('webgl', { alpha: false, antialias: false });
+    if (gl2) {
+      const d2 = gl2.getExtension('WEBGL_debug_renderer_info');
+      const n2 = d2 ? (gl2.getParameter(d2.UNMASKED_RENDERER_WEBGL) || '') : '';
+      if (n2 && !/swiftshader|llvmpipe|software/i.test(n2)) { _gl = gl2; GPU_NAME = n2; _cv = cv2; }
+    }
+  }
+}
+const renderer = new THREE.WebGLRenderer({ canvas: _cv, context: _gl, antialias: !HAS_TOUCH, alpha: false, stencil: false });
+renderer.setPixelRatio(HAS_TOUCH ? 1 : Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -7319,7 +7334,7 @@ function frame(now) {
   fpsFrames++;
   if (now - fpsLast > 500) { fpsVal = Math.round(fpsFrames * 1000 / (now - fpsLast)); fpsFrames = 0; fpsLast = now;
     const info = renderer.info;
-    fpsEl.textContent = fpsVal + ' fps  draws:' + info.render.calls + (HAS_TOUCH ? '  mobile' : '  pc'); }
+    fpsEl.textContent = fpsVal + ' fps  draws:' + info.render.calls + '  ' + GPU_NAME; }
   let real = (now - last) / 1000; last = now;
   real = Math.min(real, 1 / 30);
   if (paused) { renderer.render(scene, camera); return; }
