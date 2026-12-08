@@ -2228,6 +2228,7 @@ const NX = 200, NZ = Math.round(T_Z0 - T_Z1);
 
 // ---------- other people's bikes, dumped beside the trail ----------
 (function parkedBikes() {
+  if (HAS_TOUCH) return;   // individual bike meshes are too many draws for mobile
   const frameCols = [0x8d2f2f, 0x27506e, 0x2f2f33, 0x6d5a2a, 0x4a2f5e];
   const tyre = new THREE.TorusGeometry(0.36, 0.062, 6, 18); tyre.rotateY(Math.PI / 2);
   const rimG = new THREE.TorusGeometry(0.285, 0.02, 4, 18);  rimG.rotateY(Math.PI / 2);
@@ -2389,7 +2390,7 @@ const NX = 200, NZ = Math.round(T_Z0 - T_Z1);
     window._toolMat = toolMat;
   } catch (err) { console.error('tools failed', err); }
 
-  const spots = 16;
+  const spots = HAS_TOUCH ? 4 : 16;
   for (let i = 0; i < spots; i++) {
     const t = 90 + rnd() * (COURSE_LEN - 160);
     const side = rnd() < 0.5 ? -1 : 1;
@@ -3391,8 +3392,11 @@ function readInput() {
   trig('trigR2', 'r2Hold', 'r2Latch', 'l2Latch');
   // Gyro: ground = steer, air = 360s (left tilt = LB, right tilt = RB).
   // Won't spin again until the phone comes back near level.
+  let gyroBase = 0, gyroReady = false;
   function onOrient(e) {
-    const g = -(e.gamma || 0);                 // flipped: tilt left = steer/spin left
+    const raw = -(e.gamma || 0);
+    if (!gyroReady) { gyroBase = raw; gyroReady = true; }
+    const g = raw - gyroBase;                  // recentered so current pose is zero
     T.gyroLean = Math.max(-1, Math.min(1, g / 28));
     const air = bike && !bike.grounded;
     if (air) {
@@ -3404,6 +3408,9 @@ function readInput() {
       T.spinArmed = true;
     }
   }
+  function recenterGyro() { gyroReady = false; }
+  addEventListener('orientationchange', function () { setTimeout(recenterGyro, 400); });
+  if (screen.orientation) screen.orientation.addEventListener('change', function () { setTimeout(recenterGyro, 400); });
   function enableGyro() {
     if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
       DeviceOrientationEvent.requestPermission().then(function (s) {
@@ -5766,7 +5773,7 @@ function paintDecal(word) {
   mat.transparent = false;
   mat.needsUpdate = true;
 }
-function start() { started = true; overlay.style.display = 'none'; const pick = document.getElementById('linePick'); if (pick) pick.style.display = 'none'; initAudio(); }
+function start() { started = true; overlay.style.display = 'none'; const pick = document.getElementById('linePick'); if (pick) pick.style.display = 'none'; const ms = document.getElementById('modeSwitch'); if (ms) ms.style.display = 'none'; initAudio(); }
 overlay.addEventListener('click', start);
 
 (function () {
