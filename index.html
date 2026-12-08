@@ -1809,13 +1809,19 @@ const IS_MOBILE = MODE === 'mobile' || (MODE !== 'pc' && AUTO_MOBILE);
 const HAS_TOUCH = IS_MOBILE;
 const IS_SMALL_TOUCH = IS_MOBILE;
 const camera = new THREE.PerspectiveCamera(64, innerWidth / innerHeight, 0.1, 1400);
-const renderer = new THREE.WebGLRenderer({ antialias: !HAS_TOUCH, powerPreference: 'high-performance' });
-renderer.setPixelRatio(HAS_TOUCH ? 0.7 : Math.min(devicePixelRatio, 2));
+const renderer = new THREE.WebGLRenderer({
+  antialias: !HAS_TOUCH,
+  powerPreference: 'high-performance',
+  alpha: false,
+  stencil: false,
+  depth: true
+});
+renderer.setPixelRatio(HAS_TOUCH ? 0.75 : Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.06;
-renderer.shadowMap.enabled = true;
+renderer.shadowMap.enabled = !HAS_TOUCH;
 renderer.shadowMap.type = HAS_TOUCH ? THREE.BasicShadowMap : THREE.PCFSoftShadowMap;
 document.body.appendChild(renderer.domElement);
 
@@ -1826,7 +1832,7 @@ const floorTex = floorLoader.load("data:image/jpeg;base64," + window.ASSET_FLOOR
 floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping;
 floorTex.repeat.set(25, 25); floorTex.colorSpace = THREE.SRGBColorSpace;
 const sun = new THREE.DirectionalLight(0xffbf7a, 1.45);   // low, orange
-sun.castShadow = true;
+sun.castShadow = !HAS_TOUCH;
 sun.shadow.mapSize.set(HAS_TOUCH ? 512 : 2048, HAS_TOUCH ? 512 : 2048);
 const sc = sun.shadow.camera;
 sc.left = -40; sc.right = 40; sc.top = 40; sc.bottom = -40; sc.near = 1; sc.far = 190;
@@ -2441,6 +2447,7 @@ const NX = 200, NZ = Math.round(T_Z0 - T_Z1);
 function mountDigBadge() {
   const canvas = document.getElementById('digView');
   if (!canvas || !window._cartGeo) return;
+  if (HAS_TOUCH) return;   // second WebGL context can force the main one off the GPU on Android
   const renderer = new THREE.WebGLRenderer({ canvas: canvas, alpha: true, antialias: true });
   renderer.setSize(312, 248, false);
   renderer.setClearColor(0x000000, 0);
@@ -7296,15 +7303,23 @@ poseRider(0, 0, 0);
 
 let paused = false;
 let last = performance.now();
+let fpsFrames = 0, fpsLast = performance.now(), fpsVal = 0;
+const fpsEl = document.createElement('div');
+fpsEl.style.cssText = 'position:fixed;top:8px;right:8px;z-index:70;color:#fff;font:12px monospace;background:rgba(0,0,0,.5);padding:4px 8px;border-radius:4px;pointer-events:none';
+document.body.appendChild(fpsEl);
 function frame(now) {
   requestAnimationFrame(frame);
+  fpsFrames++;
+  if (now - fpsLast > 500) { fpsVal = Math.round(fpsFrames * 1000 / (now - fpsLast)); fpsFrames = 0; fpsLast = now;
+    const info = renderer.info;
+    fpsEl.textContent = fpsVal + ' fps  draws:' + info.render.calls + (HAS_TOUCH ? '  mobile' : '  pc'); }
   let real = (now - last) / 1000; last = now;
   real = Math.min(real, 1 / 30);
   if (paused) { renderer.render(scene, camera); return; }
   readInput();
   if (started) {
     let acc = real * bike.timeScale;
-    while (acc > 0) { const s = Math.min(acc, 1 / 120); stepBike(s); acc -= s; }
+    while (acc > 0) { const s = Math.min(acc, HAS_TOUCH ? 1 / 60 : 1 / 120); stepBike(s); acc -= s; }
     if (respawnSoon > 0) { respawnSoon -= real; if (respawnSoon <= 0) respawn(4, 14); }
   }
   poseRider(bike.lean, bike.crouch, CRANK_REST);
