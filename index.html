@@ -589,6 +589,8 @@
 .trig.hold { background:rgba(255,255,255,.45); }
 #trigL2 { left:18px; }
 #trigR2 { right:18px; }
+#trigL1 { left:18px; top:68px; }
+#trigR1 { right:18px; top:68px; }
 
 #dpad { position:absolute; left:48px; bottom:190px; width:120px; height:120px; pointer-events:none; }
 #dpad .db { position:absolute; width:38px; height:38px; background:rgba(255,255,255,.12); border:2px solid rgba(255,255,255,.4);
@@ -610,6 +612,8 @@
 <div id="touchUI">
   <div class="trig" id="trigL2">L2</div>
   <div class="trig" id="trigR2">R2</div>
+  <div class="trig" id="trigL1">L1</div>
+  <div class="trig" id="trigR1">R1</div>
   <div id="dpad"><div class="db" id="dpU">▲</div><div class="db" id="dpD">▼</div><div class="db" id="dpL">◀</div><div class="db" id="dpR">▶</div></div>
   <div class="stick" id="stickL"><div class="knob"></div></div>
   <div class="stick" id="stickR"><div class="knob"></div></div>
@@ -3319,12 +3323,9 @@ function readInput() {
     if (T.y) IN.tkY = true;
     if (T.b) IN.tkB = true;
     if (T.x) IN.tkX = true;
-    if (bike && !bike.grounded) {
-      if (T.gyroSpinL && T.spinArmed) { IN.spinL = true; T.spinArmed = false; }
-      if (T.gyroSpinR && T.spinArmed) { IN.spinR = true; T.spinArmed = false; }
-    } else if (Math.abs(T.gyroLean) > 0.08) {
-      IN.lean = clamp(IN.lean + T.gyroLean, -1, 1);
-    }
+    // Gyro disabled on mobile. 360s come from the L1/R1 buttons.
+    if (T.l1) IN.spinL = true;
+    if (T.r1) IN.spinR = true;
   }
 }
 
@@ -3343,7 +3344,7 @@ function readInput() {
     a: false, b: false, x: false, y: false,
     l2Hold: false, r2Hold: false,
     l2Latch: false, r2Latch: false,
-    gyroLean: 0, gyroSpinL: false, gyroSpinR: false,
+    gyroLean: 0, gyroSpinL: false, gyroSpinR: false, l1: false, r1: false,
     spinArmed: true
   };
   window.TOUCH = T;
@@ -3376,6 +3377,15 @@ function readInput() {
     el.addEventListener('pointercancel', function () { T[key] = false; el.classList.remove('on'); });
   }
   face('btnA', 'a'); face('btnB', 'b'); face('btnX', 'x'); face('btnY', 'y');
+  // L1/R1: hold for 360 spin
+  function bump(id, key) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('pointerdown', function (e) { T[key] = true; el.classList.add('on'); e.preventDefault(); });
+    el.addEventListener('pointerup', function () { T[key] = false; el.classList.remove('on'); });
+    el.addEventListener('pointercancel', function () { T[key] = false; el.classList.remove('on'); });
+  }
+  bump('trigL1', 'l1'); bump('trigR1', 'r1');
   function trig(id, holdKey, latchKey, otherLatch) {
     const el = document.getElementById(id);
     let downAt = 0, long = false;
@@ -7341,12 +7351,16 @@ function frame(now) {
   readInput();
   if (started) {
     let acc = real * bike.timeScale;
-    while (acc > 0) { const s = Math.min(acc, HAS_TOUCH ? 1 / 60 : 1 / 120); stepBike(s); acc -= s; }
+    while (acc > 0) { const s = Math.min(acc, HAS_TOUCH ? 1 / 30 : 1 / 120); stepBike(s); acc -= s; }
     if (respawnSoon > 0) { respawnSoon -= real; if (respawnSoon <= 0) respawn(4, 14); }
   }
-  poseRider(bike.lean, bike.crouch, CRANK_REST);
+  // Rider IK is the CPU bottleneck on mobile. Update it every other frame.
+  if (!HAS_TOUCH || (fpsFrames & 1) === 0) {
+    poseRider(bike.lean, bike.crouch, CRANK_REST);
+    stepRider(real);
+  }
   RIG.root.rotation.y = -bike.whip * 0.60;      // body stays pointed where he's going
-  stepBirds(now * 0.001);
+  if (!HAS_TOUCH || (fpsFrames & 3) === 0) stepBirds(now * 0.001);
   bike.wheelSpin += bike.vel.length() / RIDE_H * real * bike.timeScale * (bike.grounded ? 1 : 0.35);
   wheelF.rotation.x = wheelR.rotation.x = -bike.wheelSpin;
   // Bars turn fully in the air (barAngle). On the ground, add a small visual turn so it looks like the rider is steering.
@@ -7358,7 +7372,7 @@ function frame(now) {
   stepAudio(real);
   stepParticles(real * bike.timeScale);
   stepCamera(real);
-  stepRider(real);
+  if (!HAS_TOUCH) stepRider(real);
   if (started) stepRoast(real);
   if (topFlash > 0) topFlash -= real;
   const tf = document.getElementById('topFlash');
