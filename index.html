@@ -589,12 +589,28 @@
 .trig.hold { background:rgba(255,255,255,.45); }
 #trigL2 { left:18px; }
 #trigR2 { right:18px; }
+
+#dpad { position:absolute; left:48px; bottom:190px; width:120px; height:120px; pointer-events:none; }
+#dpad .db { position:absolute; width:38px; height:38px; background:rgba(255,255,255,.12); border:2px solid rgba(255,255,255,.4);
+  color:#fff; font:700 16px sans-serif; pointer-events:auto; touch-action:none; display:flex; align-items:center; justify-content:center; border-radius:6px; }
+#dpad .db.on { background:rgba(255,255,255,.4); }
+#dpU { left:41px; top:0; }
+#dpD { left:41px; bottom:0; }
+#dpL { left:0; top:41px; }
+#dpR { right:0; top:41px; }
+
+
+#modeSwitch { position:fixed; top:14px; left:14px; z-index:60; display:flex; background:rgba(18,22,16,.8);
+  border:1px solid rgba(231,194,122,.5); border-radius:8px; overflow:hidden; font:700 13px sans-serif; }
+#modeSwitch button { background:transparent; color:#e7c27a; border:none; padding:8px 16px; cursor:pointer; }
+#modeSwitch button.on { background:rgba(231,194,122,.3); color:#fff; }
 </style>
 </head>
 <body>
 <div id="touchUI">
   <div class="trig" id="trigL2">L2</div>
   <div class="trig" id="trigR2">R2</div>
+  <div id="dpad"><div class="db" id="dpU">▲</div><div class="db" id="dpD">▼</div><div class="db" id="dpL">◀</div><div class="db" id="dpR">▶</div></div>
   <div class="stick" id="stickL"><div class="knob"></div></div>
   <div class="stick" id="stickR"><div class="knob"></div></div>
   <div class="faceBtn" id="btnY">Y</div>
@@ -611,6 +627,7 @@
   <button id="digLine" type="button"><canvas id="digView" width="256" height="192"></canvas><span id="digLabel">main line</span></button>
 </div>
 <div id="cue"></div>
+<div id="modeSwitch"><button id="modePC" type="button">PC</button><button id="modeMobile" type="button">Mobile</button></div>
 <div id="overlay"><div id="card">
   <h1>WOODLINE</h1>
   <div id="topRoast">top roast 0</div>
@@ -1777,21 +1794,23 @@ sunDisc.frustumCulled = false;
 })();
 scene.add(sunDisc);
 
-// Touchscreen detection.
-// Reduced picture ONLY when there is no fine pointer (mouse/trackpad).
-// Desktop Chrome can report maxTouchPoints, ontouchstart, or even a coarse
-// pointer on touchscreen laptops, and many laptop screens are under 800px
-// tall (1366x768). Those alone must not flip a PC into mobile mode.
-// On-screen controls and gyro only on a true small touchscreen.
+// Mode: user choice (PC / Mobile switch on the intro screen) overrides
+// auto-detection. Saved in localStorage so it survives reloads.
+// Mobile: reduced picture (no AA, 0.75x, no soft shadows) + on-screen controls.
+// PC: full picture, no on-screen controls.
 const SHORT_SIDE = Math.min(screen.width || 9999, screen.height || 9999);
 const HAS_FINE_POINTER = window.matchMedia('(pointer: fine)').matches;
 const PRIMARY_COARSE = window.matchMedia('(pointer: coarse)').matches;
 const IS_MOBILE_UA = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
-const HAS_TOUCH = !HAS_FINE_POINTER && (PRIMARY_COARSE || IS_MOBILE_UA) && SHORT_SIDE < 900;
-const IS_SMALL_TOUCH = HAS_TOUCH && SHORT_SIDE < 700;
+const AUTO_MOBILE = !HAS_FINE_POINTER && (PRIMARY_COARSE || IS_MOBILE_UA) && SHORT_SIDE < 900;
+let MODE = 'auto';
+try { MODE = localStorage.getItem('woodlineMode') || 'auto'; } catch (e) {}
+const IS_MOBILE = MODE === 'mobile' || (MODE !== 'pc' && AUTO_MOBILE);
+const HAS_TOUCH = IS_MOBILE;
+const IS_SMALL_TOUCH = IS_MOBILE;
 const camera = new THREE.PerspectiveCamera(64, innerWidth / innerHeight, 0.1, 1400);
 const renderer = new THREE.WebGLRenderer({ antialias: !HAS_TOUCH, powerPreference: 'high-performance' });
-renderer.setPixelRatio(HAS_TOUCH ? 1 : Math.min(devicePixelRatio, 2));
+renderer.setPixelRatio(HAS_TOUCH ? 0.7 : Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -1808,7 +1827,7 @@ floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping;
 floorTex.repeat.set(25, 25); floorTex.colorSpace = THREE.SRGBColorSpace;
 const sun = new THREE.DirectionalLight(0xffbf7a, 1.45);   // low, orange
 sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.mapSize.set(HAS_TOUCH ? 512 : 2048, HAS_TOUCH ? 512 : 2048);
 const sc = sun.shadow.camera;
 sc.left = -40; sc.right = 40; sc.top = 40; sc.bottom = -40; sc.near = 1; sc.far = 190;
 sun.shadow.bias = -0.0012; sun.shadow.normalBias = 0.05;
@@ -3366,7 +3385,7 @@ function readInput() {
   // Gyro: ground = steer, air = 360s (left tilt = LB, right tilt = RB).
   // Won't spin again until the phone comes back near level.
   function onOrient(e) {
-    const g = e.gamma || 0;
+    const g = -(e.gamma || 0);                 // flipped: tilt left = steer/spin left
     T.gyroLean = Math.max(-1, Math.min(1, g / 28));
     const air = bike && !bike.grounded;
     if (air) {
@@ -3389,6 +3408,34 @@ function readInput() {
   }
   // Ask for gyro on first touch of the controls
   ui.addEventListener('pointerdown', function once() { enableGyro(); ui.removeEventListener('pointerdown', once); }, { once: true });
+  // D-pad: up = close cam, down = far cam, left/right = fullscreen
+  function dpad(id, fn) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('pointerdown', function (e) { el.classList.add('on'); fn(); e.preventDefault(); e.stopPropagation(); });
+    el.addEventListener('pointerup', function () { el.classList.remove('on'); });
+    el.addEventListener('pointercancel', function () { el.classList.remove('on'); });
+  }
+  dpad('dpU', function () { riderViewUp(); camBars = true; });
+  dpad('dpD', function () { riderViewDown(); camBars = false; });
+  dpad('dpL', function () { toggleFullscreen(); });
+  dpad('dpR', function () { toggleFullscreen(); });
+})();
+// Mode switch on the intro screen
+(function () {
+  const pc = document.getElementById('modePC'), mob = document.getElementById('modeMobile');
+  if (!pc || !mob) return;
+  function paint() {
+    pc.classList.toggle('on', !IS_MOBILE);
+    mob.classList.toggle('on', IS_MOBILE);
+  }
+  paint();
+  function setMode(m) {
+    try { localStorage.setItem('woodlineMode', m); } catch (e) {}
+    location.reload();
+  }
+  pc.addEventListener('click', function (e) { e.stopPropagation(); setMode('pc'); });
+  mob.addEventListener('click', function (e) { e.stopPropagation(); setMode('mobile'); });
 })();
 // ============================================================
 //  PHYSICS
