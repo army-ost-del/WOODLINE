@@ -593,6 +593,39 @@
   #settingsBack { margin-top:26px; cursor:pointer; background:rgba(18,22,16,.72); color:#e7c27a; border:1px solid rgba(231,194,122,.45);
     letter-spacing:.14em; font:600 12px sans-serif; padding:10px 24px; border-radius:6px; touch-action:manipulation; }
   #settingsBack:hover { background:rgba(231,194,122,.16); }
+  #buildBtn { position:fixed; top:14px; left:270px; z-index:60; cursor:pointer; background:rgba(18,22,16,.8); color:#e7c27a;
+    border:1px solid rgba(231,194,122,.5); border-radius:8px; letter-spacing:.12em; font:700 13px sans-serif; padding:8px 16px; }
+  #buildBtn:hover { background:rgba(231,194,122,.16); }
+  #builderPage { position:fixed; inset:0; z-index:71; display:none; background:rgba(18,26,20,.95); backdrop-filter:blur(3px);
+    color:#f4f1ea; font-family:sans-serif; overflow:auto; }
+  #builderPage.open { display:block; }
+  #builderPage .tbWrap { display:flex; gap:22px; max-width:1180px; margin:0 auto; padding:18px 18px 28px; align-items:flex-start; }
+  #builderPage h1 { font-size:28px; letter-spacing:6px; margin:0 0 2px; }
+  #builderPage h2 { font-size:11px; letter-spacing:3px; opacity:.6; margin:16px 0 8px; font-weight:400; }
+  #tbMap { width:300px; height:620px; border-radius:8px; border:1px solid rgba(231,194,122,.3); flex:none; }
+  #builderPage .tbRight { flex:1; min-width:0; }
+  #tbHead { font:700 15px sans-serif; letter-spacing:.2em; color:#e7c27a; margin-top:6px; }
+  .tbRow { display:flex; flex-wrap:wrap; gap:8px; }
+  .tbChip { cursor:pointer; padding:9px 12px; border-radius:7px; background:rgba(18,22,16,.75); border:2px solid rgba(231,194,122,.28);
+    color:#e7c27a; font:600 12px sans-serif; letter-spacing:.08em; text-align:left; touch-action:manipulation; }
+  .tbChip:hover { background:rgba(231,194,122,.12); }
+  .tbChip.on { border-color:#fff; color:#fff; background:rgba(231,194,122,.24); }
+  .tbChip.off { opacity:.33; cursor:not-allowed; }
+  .tbChip.foc, .tbF.foc { outline:3px solid #7fd0ff; outline-offset:2px; }
+  #tbSets .tbChip { min-width:46%; }
+  .tbBar { display:flex; flex-wrap:wrap; gap:8px; margin-top:16px; align-items:center; }
+  .tbBar input { background:#111712; color:#f4f1ea; border:1px solid rgba(231,194,122,.4); border-radius:6px; padding:8px 10px; font:600 13px monospace; }
+  #tbName { width:170px; } #tbCode { width:330px; letter-spacing:.06em; }
+  #tbMsg { min-height:20px; margin-top:12px; font-size:13px; color:#ffd59a; }
+  .tbSavedRow { display:inline-flex; gap:4px; margin:0 8px 8px 0; }
+  .tbNote { font-size:12px; opacity:.6; margin-top:4px; }
+
+  #grooveRow { display:flex; justify-content:center; gap:12px; flex-wrap:wrap; }
+  #grooveRow button { cursor:pointer; min-width:150px; padding:12px 22px; border-radius:8px; background:rgba(18,22,16,.72);
+    border:2px solid rgba(231,194,122,.30); color:#e7c27a; font:700 13px sans-serif; letter-spacing:.16em; touch-action:manipulation; }
+  #grooveRow button:hover { background:rgba(231,194,122,.12); }
+  #grooveRow button.on { border-color:#fff; color:#fff; background:rgba(231,194,122,.24); box-shadow:0 0 0 3px rgba(231,194,122,.35); }
+  #grooveNote { font:12px sans-serif; opacity:.6; margin-top:8px; letter-spacing:.04em; }
   kbd { background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.2);
     border-radius:4px; padding:1px 6px; font:inherit; font-size:12px; }
 </style>
@@ -675,7 +708,43 @@
   <h1>SETTINGS</h1>
   <h2>RIDER</h2>
   <div id="riderGrid"></div>
+  <h2>RIDING</h2>
+  <div id="grooveRow"><button type="button" data-m="groove">GROOVELOCK</button><button type="button" data-m="trail">TRAILLOCK</button><button type="button" data-m="free">FREE-ROAM</button></div>
+  <div id="grooveNote"></div>
   <button id="settingsBack" type="button">BACK</button>
+</div></div>
+<button id="buildBtn" type="button">BUILD</button>
+<div id="builderPage"><div class="tbWrap">
+  <canvas id="tbMap" width="300" height="620"></canvas>
+  <div class="tbRight">
+    <h1>TRAIL BUILDER</h1>
+    <div class="tbNote">Build your line top to bottom. Greyed picks would break the line; tap one to see why. D-pad moves, X picks, Circle undoes.</div>
+    <div id="tbHead"></div>
+    <div id="tbPick">
+      <h2>RUN-IN</h2><div class="tbRow" id="tbRuns"></div>
+      <h2>WIDTH</h2><div class="tbRow" id="tbWs"></div>
+      <h2>SET (PICK ONE TO PLACE IT)</h2><div class="tbRow" id="tbSets"></div>
+    </div>
+    <h2>PIT DEPTH (WHOLE LINE)</h2><div class="tbRow" id="tbPits"></div>
+    <div class="tbBar">
+      <button type="button" class="tbChip tbF" id="tbUndo">UNDO</button>
+      <button type="button" class="tbChip tbF" id="tbFill">FILL THE REST</button>
+      <button type="button" class="tbChip tbF" id="tbClear">START OVER</button>
+      <button type="button" class="tbChip tbF" id="tbTest">TEST RIDE</button>
+      <button type="button" class="tbChip tbF" id="tbRide">RIDE IT</button>
+    </div>
+    <div id="tbMsg"></div>
+    <div class="tbBar">
+      <input id="tbName" class="tbF" maxlength="18" placeholder="name your line">
+      <button type="button" class="tbChip tbF" id="tbSave">SAVE TO PICKER</button>
+    </div>
+    <div class="tbBar">
+      <input id="tbCode" class="tbF" placeholder="share code">
+      <button type="button" class="tbChip tbF" id="tbLoad">LOAD CODE</button>
+    </div>
+    <h2>SAVED LINES (UP TO 4, IN THE LINE PICKER)</h2><div id="tbSaved"></div>
+    <div class="tbBar"><button type="button" class="tbChip tbF" id="tbBack">BACK</button></div>
+  </div>
 </div></div>
 <div id="overlay"><div id="card">
   <h1>WOODLINE</h1>
@@ -1167,6 +1236,10 @@ const BOWL_DIP_MAX = 0.5;
 // flat at roughly the same rate.
 const BOWL_REF_LEN = 9.0;
 const LINE_START = 120;
+// R30: per-line shaping (fixed lines only; null/0 everywhere else)
+let PIT_FLOOR = null;     // deepest a pit may dish below the trail, metres (negative)
+let PROFILE_OVR = null;   // [{t0, t1, fn}] hand-shaped stretches (step-up plateau)
+let splitSide = 0;        // split line: -1 left branch, +1 right, 0 not chosen yet
 const MOD = [];
 function rebuildLine(pack) {
   MOD.length = 0;
@@ -1202,7 +1275,7 @@ function rebuildLine(pack) {
     const nb = M + dn.run * LAND_EXTEND;
     MOD.push({ i: i, b: b, k: k, L: L, M: M, nb: nb, ru: up.run, rd: dn.run,
                hu: s.hu, hd: hd, Ru: up.R, Rd: dn.R,
-               lipDeg: s.lipDeg, landDeg: s.landDeg });
+               lipDeg: s.lipDeg, landDeg: s.landDeg, wMul: s.w || 1, table: !!s.table });
     b = nb;
   }
   linkValleys();
@@ -1223,6 +1296,7 @@ function linkValleys() {
     // The arc does not return to flat trail and hand off to a new ramp.
     // It leaves the bottom and arrives at the next lip, at the lip angle.
     const thX = wB;
+    if (A.plat) continue;
     if (thE < 0.2 || thX < 0.35) continue;
     const sE = Math.tan(thE);
     const hJ = B.hu;
@@ -1236,11 +1310,39 @@ function linkValleys() {
     const R = (hJ - A.hd + sE * D) / den;
     const Le = D - R * Ssum;
     if (!(R > 4 && Le >= 0 && Le < D)) continue;
+    const bottom = A.hd - sE * Le + R * (Math.cos(thE) - 1);
+    if (PIT_FLOOR !== null && bottom < PIT_FLOOR) {
+      // Floored pit: landing slope, round into a flat floor, flat, then the
+      // climb arc straight up to the next lip. Same C1 rule as the deep one.
+      let fv = null;
+      for (let hF = PIT_FLOOR; hF < Math.min(A.hd, hJ) - 0.5 && !fv; hF += 0.5) {
+        let R1 = 14, drop1 = R1 * (1 - Math.cos(thE));
+        let LeF = (A.hd - hF - drop1) / sE;
+        if (LeF < 0) { LeF = 0; R1 = (A.hd - hF) / (1 - Math.cos(thE)); drop1 = A.hd - hF; }
+        const run1 = R1 * Math.sin(thE);
+        const R2 = (hJ - hF) / (1 - Math.cos(thX)), run2 = R2 * Math.sin(thX);
+        const flat = D - LeF - run1 - run2;
+        if (flat >= 0) fv = { F: true, t0: A.M, t1: tJ, Le: LeF, R1: R1, run1: run1, thE: thE, h0: A.hd, sE: sE,
+                              hF: hF, fEnd: LeF + run1 + flat, R2: R2, thX: thX };
+      }
+      if (fv) { VALLEYS.push(fv); continue; }
+    }
     VALLEYS.push({ t0: A.M, t1: tJ, Le: Le, R: R, thE: thE, thX: thX, h0: A.hd, sE: sE });
   }
 }
 function valleyH(v, t) {
   const u = t - v.t0;
+  if (v.F) {
+    if (u <= v.Le) return v.h0 - v.sE * u;
+    const hA = v.h0 - v.sE * v.Le;
+    if (u < v.Le + v.run1) {
+      const sp = Math.max(-1, Math.min(1, Math.sin(v.thE) - (u - v.Le) / v.R1));
+      return hA + v.R1 * (Math.cos(v.thE) - Math.cos(Math.asin(sp)));
+    }
+    if (u <= v.fEnd) return v.hF;
+    const s2 = Math.min(1, (u - v.fEnd) / v.R2);
+    return v.hF + v.R2 * (1 - Math.cos(Math.asin(s2)));
+  }
   if (u <= v.Le) return v.h0 - v.sE * u;
   const s = (u - v.Le) / v.R - Math.sin(v.thE);
   const phi = Math.asin(Math.max(-1, Math.min(1, s)));
@@ -1278,6 +1380,10 @@ function lineProfile(t) {
     return 0;
   }
   if (t < LINE_START) return 0;
+  if (PROFILE_OVR) for (let oi = 0; oi < PROFILE_OVR.length; oi++) {
+    const o = PROFILE_OVR[oi];
+    if (t >= o.t0 && t < o.t1) return o.fn(t);
+  }
   for (let vi = 0; vi < VALLEYS.length; vi++) {
     const v = VALLEYS[vi];
     if (t >= v.t0 && t < v.t1) return valleyH(v, t);
@@ -1300,6 +1406,12 @@ function lineProfile(t) {
       }
       const x = t - m.k;                              // arc, tangent to the trough
       return m.Ru - Math.sqrt(Math.max(m.Ru * m.Ru - x * x, 0));
+    }
+    if (t < m.M && m.table && m.M - t > 1.6) {      // R30 tabletop: a deck across the gap
+      const deck = Math.min(m.hu, m.hd) * 0.88;
+      const top = m.hu - (m.hu - deck) * smootherstep(m.L, m.L + 3.0, t);
+      const rise = deck + (m.hd - deck) * smootherstep(m.M - 6.0, m.M - 1.6, t);
+      return Math.max(top, rise);
     }
     if (t < m.M) {                                    // the gap: a real double, not a tabletop
       // Squared lip. The arc still arrives at the lip angle, then the
@@ -1513,7 +1625,18 @@ function procSample(arr, t) {
   const f = tt - i0;
   return arr[i0] * (1 - f) + arr[i0 + 1] * f;
 }
+function splitOff(t) {
+  const sp = procTurn && procTurn.split;
+  if (!sp || t <= sp.f0 || t >= sp.m1) return 0;
+  if (t < sp.f1) return sp.off * smootherstep(sp.f0, sp.f1, t);
+  if (t > sp.m0) return sp.off * (1 - smootherstep(sp.m0, sp.m1, t));
+  return sp.off;
+}
 function trackCenter(t) {
+  const c = trackCenterBase(t);
+  return splitSide ? c + splitSide * splitOff(t) : c;
+}
+function trackCenterBase(t) {
   const tt = clamp(t, 0, courseLenNow() + 60);
   if (trailSamples) {
     let i0 = Math.floor(tt);
@@ -1659,6 +1782,7 @@ function planProcTurns() {
 }
 // Heading (rad, + = drifting toward +x as you ride) and turn segments for a plan.
 function procSegments(plan) {
+  if (plan.customSegs) return plan.customSegs;
   const H = plan.H, kinds = plan.kinds || [], segs = [];
   const radAt = function (i) { return (plan.radii && plan.radii[i]) || plan.R; };
   const turnLen = function (d, i) { return Math.ceil(Math.PI * 0.5 * Math.abs(d) * radAt(i)); };
@@ -1765,8 +1889,8 @@ function lineHalfWidth(t) {
     // wide as the landing; it's now capped at TAKEOFF_WIDTH_FRAC (70%) of
     // the landing's own width, whichever natural height-based width
     // would otherwise give it.
-    const landingW = laneHalfWidthForHeight(m.hd);
-    const takeoffW = Math.min(laneHalfWidthForHeight(m.hu), landingW * TAKEOFF_WIDTH_FRAC);
+    const landingW = laneHalfWidthForHeight(m.hd) * (m.wMul || 1);
+    const takeoffW = Math.min(laneHalfWidthForHeight(m.hu) * (m.wMul || 1), landingW * TAKEOFF_WIDTH_FRAC);
     // ease from the full-width approach into the narrowed takeoff, taper
     // across the gap from takeoff width to landing width, then ease back
     // out to full width past the landing -- so every transition is a
@@ -1848,7 +1972,7 @@ function inRollers(t) {
 
 function terrainH(x, z) {
   const t = -z;
-  const cxx = trackCenter(t);
+  const cxx = trackCenterBase(t);
   if (procOn()) return terrainHProc(x, z, t, cxx);
   const d = Math.abs(x - cxx);
   let h = hillProfile(t);
@@ -1887,7 +2011,20 @@ function terrainH(x, z) {
 // from the bank. On the centre line itself (where the bike rides) the foot
 // is the point itself, so the ridden profile is exactly the jump profile.
 function terrainHProc(x, z, t, cxx) {
-  const th = procSample(procTurn.th, t);
+  const o = splitOff(t);
+  if (o > 0.02) {
+    // Split line: two lanes, each with its own lips; the woods between.
+    const sp = procTurn.split, k = o / sp.off, e = 0.5;
+    const dO = (splitOff(t + e) - splitOff(t - e)) / (2 * e);
+    const A = terrainHProc1(x, z, t, cxx - o, -dO, 1 + (sp.L.scale - 1) * k, 1 + (sp.L.w - 1) * k);
+    const B = terrainHProc1(x, z, t, cxx + o, dO, 1 + (sp.R.scale - 1) * k, 1 + (sp.R.w - 1) * k);
+    const wa = A.on + 1e-4, wb = B.on + 1e-4;
+    return (A.h * wa + B.h * wb) / (wa + wb);
+  }
+  return terrainHProc1(x, z, t, cxx, 0, 1, 1).h;
+}
+function terrainHProc1(x, z, t, cxx, dsl, scl, wm) {
+  const th = dsl ? Math.atan(Math.tan(procSample(procTurn.th, t)) + dsl) : procSample(procTurn.th, t);
   const cs = Math.cos(th), sn = Math.sin(th);
   const dx = x - cxx;
   const tp = t + dx * sn * cs;     // foot of the perpendicular, in course distance
@@ -1895,15 +2032,15 @@ function terrainHProc(x, z, t, cxx) {
   const d = Math.abs(p);
   let land = noise2(x * 0.012, z * 0.012) * 5.0 + noise2(x * 0.05, z * 0.05) * 1.7 + noise2(x * 0.17, z * 0.17) * 0.5;
   land -= 3.6;
-  const lw = lineHalfWidth(tp);
+  const lw = lineHalfWidth(tp) * wm;
   const onDirt = 1 - smoothstep(lw, lw + 5.0, d);
   let h = hillProfile(t) * (1 - onDirt) + hillProfile(tp) * onDirt;
   h += procBank(tp) * p * onDirt;
   h += land * (1 - onDirt) + 0.85 * (1 - onDirt);
-  h += lineProfile(tp) * onDirt;
-  h += rollerProfile(tp) * onDirt;
+  h += lineProfile(tp) * scl * onDirt;
+  h += rollerProfile(tp) * scl * onDirt;
   h += (noise2(x * 0.5, z * 0.5) - 0.5) * 0.05 * (1 - onDirt);
-  return h;
+  return { h: h, on: onDirt };
 }
 function terrainNormal(x, z, out) {
   const e = 0.45;
@@ -3382,6 +3519,12 @@ function saveShot() {
 }
 function deadzone(v, dz) { return Math.abs(v) < dz ? 0 : (v - Math.sign(v) * dz) / (1 - dz); }
 function readInput() {
+  if (window.__builderOpen) {
+    try { const gl = navigator.getGamepads ? navigator.getGamepads() : []; for (let i = 0; i < gl.length; i++) if (gl[i] && gl[i].connected) { if (window.builderPad) window.builderPad(gl[i]); break; } } catch (e) {}
+    IN.lean = 0; IN.pitch = 0; IN.hop = false; IN.pull = 0; IN.rlean = 0; IN.lx = 0; IN.ly = 0;
+    IN.tkA = IN.tkB = IN.tkX = IN.tkY = false; IN.spinL = IN.spinR = false; IN.r2 = false;
+    return;
+  }
   let lean = (K('KeyA', 'ArrowLeft') ? 1 : 0) - (K('KeyD', 'ArrowRight') ? 1 : 0);
   let pitch = (K('KeyS', 'ArrowDown') ? 1 : 0) - (K('KeyW', 'ArrowUp') ? 1 : 0);
   let hop = K('Space');
@@ -3775,6 +3918,139 @@ const REJOIN_BLEND_T = 0.35;           // seconds -- short and one-time, not a p
 // than this, or the stick resting anywhere inside the deadzone, is
 // just normal riding on the fixed line -- no partial loosening, no
 // drift with no way to correct it (the earlier version's bug).
+// R34 GrooveLock. ON (default) = the game as it always played: centreline
+// magnetism, rail lock, 1.5 s breakaway hold. OFF = free riding: no pull,
+// no lock, no hold, wider steering range, and tree trunks become solid.
+// R35: three riding modes. 'groove' = GrooveLock, 'trail' = TrailLock (steer
+// anywhere on the dirt, but the trail edges hold you in), 'free' = Free-Roam.
+let GROOVE_MODE = (function () { try { const v = localStorage.getItem('woodline-groovelock'); return v === 'off' ? 'free' : (v === 'trail' ? 'trail' : 'groove'); } catch (e) { return 'groove'; } })();
+let GROOVE_LOCK = GROOVE_MODE === 'groove';
+function yawLim() { return GROOVE_LOCK ? 0.85 : 1.25; }
+function setGrooveMode(m) {
+  if (m !== 'trail' && m !== 'free') m = 'groove';
+  GROOVE_MODE = m;
+  try { localStorage.setItem('woodline-groovelock', m === 'groove' ? 'on' : (m === 'trail' ? 'trail' : 'off')); } catch (e) {}
+  applyGrooveLock(m === 'groove');
+}
+window.setGrooveMode = setGrooveMode;
+window.getGrooveMode = function () { return GROOVE_MODE; };
+function setGrooveLock(on) { setGrooveMode(on ? 'groove' : 'free'); }
+// TrailLock: half-width you can ride to before the trail edge holds you
+function trailLaneW(t) {
+  let w = lineHalfWidth(t);
+  const sp = procOn() && procTurn.split;
+  if (sp && splitSide) { const o = splitOff(t); if (o > 0.02) w *= 1 + ((splitSide < 0 ? sp.L.w : sp.R.w) - 1) * (o / sp.off); }
+  return Math.max(1.2, w - 0.7);
+}
+// R36 (Mike): no wall. Over the last couple of metres before the edge the
+// bike is turned back along the trail, more firmly the closer it gets. Speed
+// is never touched: only the direction of travel turns. The hard limit at the
+// edge stays as a backstop and turns the bike fully parallel, again keeping speed.
+const TRAIL_SOFT = 2.2;
+function trailClampX(b, x, z, dt) {
+  const t = -z, c = trackCenter(t);
+  const psi = Math.atan2(-(trackCenter(t + 2) - trackCenter(t - 2)), 4), cs = Math.cos(psi);
+  const lim = trailLaneW(t), off = (x - c) * cs, a = Math.abs(off);
+  if (a <= lim - TRAIL_SOFT) return x;
+  const sg = off > 0 ? 1 : -1;
+  const hs = Math.sqrt(b.vel.x * b.vel.x + b.vel.z * b.vel.z);
+  const phi = hs > 0.3 ? Math.atan2(-b.vel.x, -b.vel.z) : b.yaw;       // direction of travel, same sense as yaw
+  const out = (psi - phi) * sg;                                        // > 0: heading toward this edge
+  const k = smootherstep(lim - TRAIL_SOFT, lim, a);
+  if (out > 0 && hs > 0.3) {
+    const turn = (psi - phi) * Math.min(1, (a >= lim ? 1 : k * k * 9 * (dt || 1 / 120) * 6));
+    const cd = Math.cos(turn), sd = Math.sin(turn), vx0 = b.vel.x, vz0 = b.vel.z;
+    b.vel.x = vx0 * cd + vz0 * sd; b.vel.z = vz0 * cd - vx0 * sd;      // rotate only: speed unchanged
+  }
+  if ((psi - b.yaw) * sg > 0) b.yaw += (psi - b.yaw) * Math.min(1, k * 8 * (dt || 1 / 120));
+  if (a <= lim) return x;
+  return c + sg * lim / cs;
+}
+function applyGrooveLock(on) {
+  GROOVE_LOCK = !!on;
+  try {
+    bike.holdLeanT = 0; bike.leftCenter = false;
+    if (on) { if (bike.freed) { bike.freed = false; bike.rejoinT = REJOIN_BLEND_T; } }
+    else bike.freed = true;
+  } catch (e) {}
+}
+window.setGrooveLock = setGrooveLock;
+window.getGrooveLock = function () { return GROOVE_LOCK; };
+window.setGrooveLock = setGrooveLock;
+// Solid trunks for free riding. Trees move when a line is picked, so the
+// grid is rebuilt lazily from the live instance matrices after selectLine.
+let _trunkGrid = null;
+function trunkGridBuild() {
+  const g = new Map(), C = 4;
+  // Trunk radius from the model itself: median vertex radius in a thin band
+  // around chest height (3-8% up the tree), so root flare and low branches
+  // don't count.
+  function trunkR(geo) {
+    if (geo.userData._trunkR) return geo.userData._trunkR;
+    geo.computeBoundingBox();
+    const bb = geo.boundingBox, pa = geo.attributes.position, H = bb.max.y - bb.min.y, rs = [];
+    for (let i = 0; i < pa.count; i++) {
+      const y = (pa.getY(i) - bb.min.y) / H;
+      if (y >= 0.03 && y <= 0.08) rs.push(Math.hypot(pa.getX(i), pa.getZ(i)));
+    }
+    rs.sort(function (a, b) { return a - b; });
+    geo.userData._trunkR = rs.length ? rs[rs.length >> 1] : 0.3;
+    return geo.userData._trunkR;
+  }
+  const m = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3();
+  function add(x, y, z, r) {
+    const k = Math.floor(x / C) * 100003 + Math.floor(z / C);
+    let a = g.get(k); if (!a) { a = []; g.set(k, a); } a.push(x, y, z, r);
+  }
+  const pines = window._pineMesh;
+  if (pines) {
+    const tr = trunkR(pines.geometry);
+    for (let i = 0; i < pines.count; i++) {
+      pines.getMatrixAt(i, m); m.decompose(p, q, s);
+      if (s.x < 1e-6) continue;
+      add(p.x, p.y, p.z, Math.max(0.2, Math.min(1.2, tr * s.x)));
+    }
+  }
+  const meshes = window._oakMeshes, spots = window._treePos;
+  if (meshes && spots) {
+    for (let si = 0; si < spots.length; si++) {
+      const tp = spots[si], om = meshes[tp.vi];
+      if (!om || !om.bark) continue;
+      om.bark.getMatrixAt(tp.slot, m); m.decompose(p, q, s);
+      if (s.x < 1e-6) continue;
+      add(p.x, p.y, p.z, Math.max(0.2, Math.min(1.2, trunkR(om.bark.geometry) * s.x)));
+    }
+  }
+  _trunkGrid = g;
+}
+function trunkHit(b) {
+  if (!_trunkGrid) trunkGridBuild();
+  const C = 4, ix = Math.floor(b.pos.x / C), iz = Math.floor(b.pos.z / C);
+  for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) {
+    const arr = _trunkGrid.get((ix + a) * 100003 + iz + c);
+    if (!arr) continue;
+    for (let i = 0; i < arr.length; i += 4) {
+      const dx = b.pos.x - arr[i], dz = b.pos.z - arr[i + 2], rr = arr[i + 3] + 0.35;
+      if (dx * dx + dz * dz < rr * rr && b.pos.y < arr[i + 1] + 7) return true;
+    }
+  }
+  return false;
+}
+function grooveCarry(b) {
+  // Free riding: nothing pulls you to the centre, but the trail still
+  // carries your line. Berms turn you with the corner and jumps fly
+  // along the set's own curve, from wherever you are on the dirt, so
+  // you keep the line you picked. Out in the woods none of this applies.
+  const tA = -b.pos.z, psi = Math.atan2(-(trackCenter(tA + 2) - trackCenter(tA - 2)), 4);
+  const dp = psi - (b._psiPrev == null ? psi : b._psiPrev); b._psiPrev = psi;
+  if (Math.abs(dp) > 1e-7 && Math.abs(dp) < 0.05) {
+    const off = Math.abs(b.pos.x - trackCenter(tA)) * Math.cos(psi), lw = lineHalfWidth(tA);
+    const dpsi = dp * (1 - smoothstep(lw, lw + 4, off));
+    const cd = Math.cos(dpsi), sd = Math.sin(dpsi), vx0 = b.vel.x, vz0 = b.vel.z;
+    b.vel.x = vx0 * cd + vz0 * sd; b.vel.z = vz0 * cd - vx0 * sd;
+    b.yaw = clamp(b.yaw + dpsi, -yawLim(), yawLim());
+  }
+}
 const BREAKAWAY_HOLD_T = 1.5;          // seconds, per request
 const FULL_LEAN_THRESHOLD = 0.85;      // how close to full stick deflection counts as "holding full left/right"
 const CENTER_REJOIN_TOL = 0.05;        // metres -- how close back to centre before re-locking
@@ -3810,7 +4086,7 @@ const bike = {
   // R15 air tricks, each 0..1 (held -> 1, released -> unwinds to 0). smHold: seconds the
   // superman has been held (drives the bike's rear dropping away); *Side: +1 right, -1 left.
   sm: 0, smHold: 0, smWait: 0, smArm: false, tkAPrev: false, nh: 0, td: 0, tdSide: 1, tb: 0, tbSide: 1, trkSide: 1,
-  r15Thrown: '', trkBars: 0, trkQ: new THREE.Quaternion(),
+  r15Thrown: '', trkBars: 0, trkQ: new THREE.Quaternion(), tdKind: 'td',
 };
 const N = new THREE.Vector3(), FWD = new THREE.Vector3(), ACC = new THREE.Vector3(),
       DIR = new THREE.Vector3(), UPV = new THREE.Vector3(), TMPV = new THREE.Vector3(), HZ = new THREE.Vector3();
@@ -3841,7 +4117,8 @@ function refreshGround() {
       const x = pos[k];
       pos[k + 1] = terrainH(x, z);
       if (!col) continue;
-      const d = procOn() ? Math.abs(x - cx) * Math.cos(procSample(procTurn.th, -z)) : Math.abs(x - cx);
+      const so = procOn() ? splitOff(-z) : 0;
+      const d = procOn() ? Math.min(Math.abs(x - cx + so), Math.abs(x - cx - so)) * Math.cos(procSample(procTurn.th, -z)) : Math.abs(x - cx);
       const dirt = 1 - smoothstep(5.4, 8.4, d);
       tmp.copy(cGrass).lerp(cGrass2, noise2(x * 0.35, z * 0.35));
       tmp2.copy(cDirt).lerp(cDirt2, noise2(x * 0.9, z * 0.9));
@@ -3890,6 +4167,7 @@ function copySpecFrom(src) {
     SPEC[i].hu = s.hu; SPEC[i].hd = s.hd;
     SPEC[i].lipDeg = s.lipDeg; SPEC[i].landDeg = s.landDeg;
     SPEC[i].gap = s.gap;
+    SPEC[i].w = 1; SPEC[i].table = false;
   }
 }
 function fitLine() {
@@ -4364,6 +4642,7 @@ function plantLineTrees() {
       z = nf.cz + nf.pz * sgn * need;
       nSafety++;
     }
+    { const f = splitTreeFix(x, z); x = f.x; z = f.z; }
     applyItem(it, x, z);
   }
 
@@ -4534,6 +4813,8 @@ function applyLine() {
 // them exactly as it was (nothing is touched until a line is first dug).
 function procNear(x, z, clear) {
   const t = -z;
+  { const so = procOn() ? splitOff(t) : 0;
+    if (so > 0.5) { const c0 = trackCenterBase(t); if (Math.abs(x - c0 + so) < clear || Math.abs(x - c0 - so) < clear) return true; } }
   const dx = trackCenter(t + 0.5) - trackCenter(t - 0.5);
   const th = Math.atan(dx);
   if (Math.abs(x - trackCenter(t)) * Math.cos(th) < clear) return true;
@@ -4638,17 +4919,254 @@ function rideKorgLine() {
   procTurn = { H: H, R: 28, radii: radii, kinds: kinds, rollers: [],
                lineEnd: lineEnd, courseLen: lineEnd + 70, sl: null, th: null, kap: null };
   PACK_END = lineEnd;
+  trailSlopes = null;
   bankScale = 1.25;
   rollerSpacing = 18; rollerHeight = 0.72;
   buildWindingTrail();
   markLine('Korg Line');
   applyLine();
 }
+// ---- Fixed lines: Opus Line and Janis Line ------------------------------
+// Both are inspired by Catty Woods (Catasauqua, PA): clay sets cut through
+// tall timber, berms between the trunks, pits on the long run-ins.
+// Each jump's run-in is a recipe of moves:
+//   {turn: deg, R}          one eased bend (small R = tight berm, big R = sweeper)
+//   {straight: m, rollers}  a straight, optionally with pump rollers
+// No recipe = a straight rhythm double. Optional per jump:
+//   w      width of the set (1 = stock, >1 wide, <1 narrow)
+//   table  a tabletop instead of a double
+//   hip    degrees the trail turns across the gap (you turn in the air)
+//   plateau / kick / kickDeg  step-up onto a plateau, then a small step-down kicker
+function fixedMoveLen(mv) {
+  if (mv.turn !== undefined) return Math.ceil(Math.PI * 0.5 * Math.abs(mv.turn * Math.PI / 180) * mv.R);
+  return mv.straight || 0;
+}
+// Step-up (module iu) onto a plateau; the next module's lip is a small
+// kicker at the far end of the plateau, dropping into a long landing.
+function fixedStepFix(S, iu) {
+  const SU = MOD[iu], SD = MOD[iu + 1], su = S[iu], sd = S[iu + 1];
+  const slope = SU.rd / Math.sqrt(Math.max(SU.Rd * SU.Rd - SU.rd * SU.rd, 1e-4));
+  const E = 6, hp = SU.hd - slope * E * 0.5;
+  const kk = arcFromAngle(sd.kick, sd.kickDeg, +1);
+  const oldNb = SD.nb;
+  SU.nb = SU.M + E; SU.plat = true;
+  SD.b = SU.nb; SD.L = SU.M + su.plateau; SD.k = SD.L - kk.run;
+  SD.hu = hp + sd.kick; SD.Ru = kk.R; SD.ru = kk.run; SD.lipDeg = sd.kickDeg;
+  SD.M = SD.L + SPEC[iu + 1].gap; SD.nb = SD.M + SD.rd * 0.5;
+  const delta = SD.nb - oldNb;
+  for (let j = iu + 2; j < MOD.length; j++) {
+    const m = MOD[j]; m.b += delta; m.k += delta; m.L += delta; m.M += delta; m.nb += delta;
+  }
+  const t0 = SU.M, kStart = SD.k, R = kk.R, hd = SU.hd;
+  PROFILE_OVR = [{ t0: t0, t1: SD.L, fn: function (t) {
+    const u = t - t0;
+    if (u < E) return hd - slope * (u - u * u / (2 * E));
+    if (t < kStart) return hp;
+    const x = t - kStart;
+    return hp + R - Math.sqrt(Math.max(R * R - x * x, 0));
+  } }];
+  linkValleys();
+}
+function splitTreeFix(x, z) {
+  const t = -z, o = procOn() ? splitOff(t) : 0;
+  if (o < 0.5) return { x: x, z: z };
+  const c0 = trackCenterBase(t), need = 9.5, cA = c0 - o, cB = c0 + o;
+  if (Math.abs(x - cA) >= need && Math.abs(x - cB) >= need) return { x: x, z: z };
+  const half = o - need;
+  if (x > cA && x < cB) x = half > 1 ? c0 + clamp(x - c0, -half, half) : (x < c0 ? cA - need : cB + need);
+  else x = x <= cA ? cA - need : cB + need;
+  return { x: x, z: z };
+}
+function splitChoose() {
+  const sp = procOn() && procTurn.split;
+  if (!sp) { splitSide = 0; return; }
+  const t = -bike.pos.z;
+  if (t < sp.c0) { splitSide = 0; sp.told = false; return; }
+  if (!GROOVE_LOCK) {
+    if (!sp.told) { flash('split ahead: pick a side'); sp.told = true; }
+    if (t >= sp.f0 - 1) {
+      const o = bike.pos.x - trackCenterBase(t);
+      if (Math.abs(o) > 0.5 || splitSide === 0) splitSide = o < 0 ? -1 : 1;
+    }
+    return;
+  }
+  if (splitSide !== 0) return;
+  if (!sp.told) { flash('split ahead: steer left or right'); sp.told = true; }
+  if (Math.abs(IN.lean) > 0.3) splitSide = IN.lean > 0 ? -1 : 1;
+  else if (t >= sp.f0 - 1) splitSide = 1;
+  if (splitSide) flash(splitSide < 0 ? 'left line: big side' : 'right line: flow side');
+}
+function hipAssist(b, dt) {
+  if (!procOn() || !procTurn.hips) return;
+  const t = -b.pos.z;
+  for (let i = 0; i < procTurn.hips.length; i++) {
+    const h = procTurn.hips[i];
+    if (t > h.L - 1 && t < h.M + 2) {
+      if (!GROOVE_LOCK && Math.abs(b.pos.x - trackCenter(t)) > lineHalfWidth(t)) return;
+      const dx = (trackCenter(t + 2.5) - trackCenter(t + 0.5)) / 2;
+      const n = Math.sqrt(dx * dx + 1), dirx = dx / n, dirz = -1 / n;
+      const hs = Math.sqrt(b.vel.x * b.vel.x + b.vel.z * b.vel.z);
+      if (hs < 0.5) return;
+      const k = expLerp(5, dt);
+      const nx = b.vel.x / hs * (1 - k) + dirx * k, nz = b.vel.z / hs * (1 - k) + dirz * k;
+      const nl = Math.sqrt(nx * nx + nz * nz);
+      b.vel.x = nx / nl * hs; b.vel.z = nz / nl * hs;
+      b.yaw = clamp(b.yaw + (Math.atan2(-dirx, -dirz) - b.yaw) * k, -yawLim(), yawLim());
+      return;
+    }
+  }
+}
+function buildFixedLine(S, name, opts) {
+  splitSide = 0; PROFILE_OVR = null; PIT_FLOOR = opts.pitFloor;
+  const n = SPEC.length, H = [], kinds = [];
+  let h = 0;
+  const hLip = [], hLand = [];
+  for (let i = 0; i < n; i++) {
+    const s = S[i], prev = h;
+    (s.run || []).forEach(function (mv) { if (mv.turn !== undefined) h += mv.turn; });
+    hLip.push(h);
+    if (s.hip) h += s.hip;
+    hLand.push(h);
+    H.push(hLip[i] * Math.PI / 180);
+    kinds.push(h < prev ? 'L' : (h > prev ? 'R' : 'S'));
+  }
+  for (let i = 0; i < n; i++) {
+    const s = S[i];
+    const c = Math.max(0.55, Math.cos((hLip[i] + hLand[i]) * 0.5 * Math.PI / 180));
+    SPEC[i].gap = s.gap * c;
+    SPEC[i].lipDeg = Math.min(85, Math.atan(Math.tan(s.lipDeg * Math.PI / 180) / c) * 180 / Math.PI);
+    SPEC[i].landDeg = Math.atan(Math.tan(s.landDeg * Math.PI / 180) / c) * 180 / Math.PI;
+    SPEC[i].hu = s.hu; SPEC[i].hd = s.hd;
+    SPEC[i].w = s.w || 1; SPEC[i].table = !!s.table;
+    if (s.run) {
+      let len = 0;
+      s.run.forEach(function (mv) { len += fixedMoveLen(mv); });
+      SPEC[i].pre = i === 0 ? Math.max(20, PROC_TURN0 + len + PROC_A_PRE - LINE_START)
+                            : PROC_A_POST + len + PROC_A_PRE;
+    } else SPEC[i].pre = s.pre || 0;
+  }
+  rebuildLine();
+  for (let i = 0; i < n; i++) if (S[i].plateau) fixedStepFix(S, i);
+  const segs = [], rollers = [], hips = [];
+  let hd = 0;
+  for (let i = 0; i < n; i++) {
+    const s = S[i];
+    if (s.run) {
+      let t = i === 0 ? PROC_TURN0 : MOD[i - 1].nb + PROC_A_POST;
+      s.run.forEach(function (mv) {
+        const L = fixedMoveLen(mv);
+        if (mv.turn !== undefined) {
+          const h1 = hd + mv.turn * Math.PI / 180;
+          segs.push({ t0: t, t1: t + L, h0: hd, h1: h1 });
+          hd = h1;
+        } else if (mv.rollers) {
+          const sp = L / mv.rollers;
+          for (let r = 0; r < mv.rollers; r++)
+            rollers.push({ c: t + sp * (r + 0.5), half: Math.min(5.5, sp * 0.45), h: 0.4 });
+        }
+        t += L;
+      });
+    }
+    if (s.hip) {
+      const h1 = hd + s.hip * Math.PI / 180;
+      segs.push({ t0: MOD[i].L, t1: MOD[i].M, h0: hd, h1: h1 });
+      hips.push({ L: MOD[i].L, M: MOD[i].M });
+      hd = h1;
+    }
+  }
+  const lineEnd = MOD[MOD.length - 1].nb;
+  const outLen = Math.ceil(Math.PI * 0.5 * Math.abs(hd) * 40);
+  segs.push({ t0: lineEnd + PROC_A_POST, t1: lineEnd + PROC_A_POST + Math.max(outLen, 1), h0: hd, h1: 0 });
+  let split = null;
+  if (opts.split) {
+    const q = opts.split;
+    const f1 = MOD[q.fork].k - 2, f0 = f1 - 28;
+    const m0 = MOD[q.merge - 1].nb + PROC_A_POST + 1, m1 = m0 + 28;
+    split = { f0: f0, f1: f1, m0: m0, m1: m1, c0: f0 - 45, off: q.off, L: q.L, R: q.R };
+  }
+  procTurn = { H: H, R: 28, kinds: kinds, rollers: rollers, customSegs: segs, hips: hips, split: split,
+               lineEnd: lineEnd, courseLen: lineEnd + 70, sl: null, th: null, kap: null };
+  PACK_END = lineEnd;
+  trailSlopes = null;
+  bankScale = opts.bank || 1.35;
+  rollerSpacing = 16; rollerHeight = 0.66;
+  buildWindingTrail();
+  // hips: no banking across the gap, the trail just changes direction under you
+  hips.forEach(function (hp) {
+    for (let t = Math.floor(hp.L - 1); t <= Math.ceil(hp.M + 1); t++) if (t >= 0 && t < procTurn.kap.length) procTurn.kap[t] = 0;
+  });
+  markLine(name);
+  applyLine();
+}
+// Opus Line. Jumps after the pits are now Main-Line-ending style: shorter,
+// near-vert lips and steep landings, and the pits bottom out shallow, so you
+// boot way up without bleeding speed climbing a huge face.
+const OPUS_SPEC = [
+  // -- the front set: roll in, open sweepers, a pump straight
+  { hu: 5.6,  lipDeg: 73, gap: 15.2,  hd: 8.1,   landDeg: 33, run: [{ turn: -14, R: 44 }] },               // wide left sweeper off the roll-in
+  { hu: 6.46, lipDeg: 78, gap: 10.03, hd: 9.79,  landDeg: 32, pre: 0 },                                      // straight rhythm double
+  { hu: 6.5,  lipDeg: 80, gap: 10.5,  hd: 8.0,   landDeg: 40, run: [{ turn: 32, R: 18 }] },                // first real berm, right
+  { hu: 7.0,  lipDeg: 81, gap: 10.0,  hd: 8.6,   landDeg: 41, run: [{ turn: -30, R: 22 }, { turn: 14, R: 24 }] }, // S-bend
+  { hu: 7.4,  lipDeg: 80, gap: 10.5,  hd: 9.0,   landDeg: 40, run: [{ straight: 34, rollers: 3 }] },         // pump straight, three rollers
+  // -- the pit section
+  { hu: 7.8,  lipDeg: 82, gap: 9.5,   hd: 9.6,   landDeg: 42, run: [{ turn: -38, R: 14 }] },               // tight left berm into a pit
+  { hu: 8.74, lipDeg: 79, gap: 14.51, hd: 10.43, landDeg: 39, pre: 0 },                                      // rhythm double
+  { hu: 8.2,  lipDeg: 82, gap: 9.0,   hd: 10.0,  landDeg: 42, run: [{ turn: 72, R: 16 }] },                // switchback
+  { hu: 10.07,lipDeg: 80, gap: 12.44, hd: 11.7,  landDeg: 40, pre: 2 },                                      // rhythm double
+  // -- the clay switchbacks
+  { hu: 8.6,  lipDeg: 81, gap: 9.5,   hd: 10.6,  landDeg: 41, run: [{ turn: -26, R: 30 }] },               // carve right off the landing
+  { hu: 9.0,  lipDeg: 82, gap: 9.0,   hd: 11.0,  landDeg: 42, run: [{ turn: -14, R: 18 }, { straight: 8 }, { turn: -14, R: 18 }] }, // double-apex left
+  { hu: 9.4,  lipDeg: 80, gap: 9.5,   hd: 11.4,  landDeg: 41, run: [{ turn: 28, R: 54 }] },                // long right sweeper
+  { hu: 10.8, lipDeg: 80, gap: 9.93,  hd: 12.6,  landDeg: 40, pre: 0 },                                      // rhythm double
+  // -- the bottom set
+  { hu: 9.6,  lipDeg: 81, gap: 9.0,   hd: 11.8,  landDeg: 41, run: [{ turn: 18, R: 20 }, { turn: -30, R: 20 }] }, // chicane
+  { hu: 10.95,lipDeg: 82, gap: 7.92,  hd: 13.62, landDeg: 42, run: [{ straight: 26, rollers: 2 }] },         // the biggest, off a roller straight
+  { hu: 9.4,  lipDeg: 82, gap: 8.5,   hd: 11.4,  landDeg: 42, run: [{ turn: 26, R: 16 }] },                // tight right berm
+  { hu: 10.5, lipDeg: 81, gap: 9.5,   hd: 13.0,  landDeg: 41, run: [{ turn: -30, R: 46 }] }                // finale off a big left sweeper
+];
+function rideOpusLine() { buildFixedLine(OPUS_SPEC, 'Opus Line', { pitFloor: -3.5, bank: 1.35 }); }
+// Janis Line. Built from a Catty Woods lead builder's notes: berms and
+// hairpins, every set a different style and width, a split where two lips
+// open into two lines (left = big side, right = flow side), hips you turn
+// in the air, and a step-up onto a plateau with a step-down into a long landing.
+const JANIS_SPEC = [
+  // -- entry: a wide table to warm up, a rhythm double
+  { hu: 5.0,  lipDeg: 62, gap: 9.0,  hd: 6.2,  landDeg: 30, w: 1.45, table: true, run: [{ turn: -20, R: 44 }] }, // wide tabletop
+  { hu: 5.8,  lipDeg: 74, gap: 12.0, hd: 7.6,  landDeg: 34, pre: 0 },                                             // rhythm double
+  { hu: 6.4,  lipDeg: 78, gap: 10.5, hd: 8.0,  landDeg: 38, w: 0.85, run: [{ turn: -22, R: 16 }] },              // left berm, narrow booter
+  { hu: 6.8,  lipDeg: 80, gap: 8.8,  hd: 8.4,  landDeg: 40, run: [{ turn: 84, R: 13 }] },                         // hairpin: full left to full right
+  { hu: 6.6,  lipDeg: 72, gap: 10.5, hd: 7.8,  landDeg: 34, w: 1.2, hip: -26, run: [{ straight: 6 }] },          // hip: turn left in the air
+  // -- the split: two lips, two lines, the woods between
+  { hu: 7.6,  lipDeg: 80, gap: 10.0, hd: 9.2,  landDeg: 40, run: [{ turn: -16, R: 30 }, { straight: 34 }] },
+  { hu: 8.2,  lipDeg: 79, gap: 11.0, hd: 9.8,  landDeg: 40, pre: 0 },
+  { hu: 8.6,  lipDeg: 81, gap: 10.0, hd: 10.2, landDeg: 41, pre: 2 },
+  // -- back together, then the step-up / step-down
+  { hu: 8.5,  lipDeg: 81, gap: 9.5,  hd: 10.5, landDeg: 41, w: 0.8, run: [{ straight: 34 }, { turn: 20, R: 30 }] }, // narrow vert booter
+  { hu: 6.0,  lipDeg: 70, gap: 7.0,  hd: 8.0,  landDeg: 10, w: 1.25, plateau: 28, run: [{ turn: -30, R: 22 }] },  // step-up onto a plateau
+  { hu: 7.0,  lipDeg: 30, gap: 10.0, hd: 6.0,  landDeg: 26, w: 1.25, kick: 1.0, kickDeg: 30 },                     // step-down into a long landing
+  { hu: 7.0,  lipDeg: 70, gap: 10.0, hd: 8.5,  landDeg: 34, w: 1.35, table: true, run: [{ turn: 30, R: 20 }, { turn: -20, R: 24 }] }, // S-bend into a wide table
+  { hu: 7.4,  lipDeg: 74, gap: 10.5, hd: 8.8,  landDeg: 36, hip: 24, run: [{ turn: -30, R: 18 }] },              // hip: turn right in the air
+  { hu: 9.0,  lipDeg: 80, gap: 10.0, hd: 11.0, landDeg: 40, pre: 2 },                                             // rhythm double
+  // -- the bottom: hairpins and the biggest vert booters
+  { hu: 9.6,  lipDeg: 82, gap: 8.5,  hd: 11.6, landDeg: 42, w: 0.85, run: [{ turn: 22, R: 16 }, { straight: 6 }, { turn: 22, R: 16 }] }, // double-apex right
+  { hu: 9.0,  lipDeg: 81, gap: 8.4,  hd: 11.0, landDeg: 41, w: 1.2, run: [{ turn: -80, R: 13 }] },               // hairpin back left
+  { hu: 10.8, lipDeg: 80, gap: 9.0,  hd: 12.6, landDeg: 40, run: [{ turn: 30, R: 46 }] }                          // finale
+];
+function rideJanisLine() {
+  buildFixedLine(JANIS_SPEC, 'Janis Line', { pitFloor: -3.0, bank: 1.5,
+    split: { fork: 5, merge: 8, off: 13, L: { scale: 1.0, w: 0.85 }, R: { scale: 0.78, w: 1.35 } } });
+}
 function selectLine(idx) {
-  const nPicks = 2 + LINE_STYLES.length;
+  const nMine = (typeof tbSaved === 'function') ? tbSaved().length : 0;
+  const nPicks = 4 + LINE_STYLES.length + nMine;
   linePickIdx = ((idx % nPicks) + nPicks) % nPicks;
+  _trunkGrid = null;
+  PIT_FLOOR = null; PROFILE_OVR = null; splitSide = 0;
   if (linePickIdx === 0) rideMainLine();
   else if (linePickIdx === 1) rideKorgLine();
+  else if (linePickIdx === 2) rideOpusLine();
+  else if (linePickIdx === 3) rideJanisLine();
+  else if (linePickIdx >= 4 + LINE_STYLES.length) rideCustomLine(linePickIdx - 4 - LINE_STYLES.length);
   else digNewLine();
 }
 function mainLineX(t) {
@@ -4761,15 +5279,187 @@ function varyCenterline() {
   trailSamples = best.xs;
   trailSlopes = best.sl;
 }
+// ---- R36 mixed lines -------------------------------------------------------
+// Every dug line is now stitched together at load time from the four built
+// lines. Slot i of a new line always takes jump i from one of Main, Korg,
+// Opus or Janis, so every set arrives at the speed it was tuned for; what
+// changes is which line each set comes from, the turns and berms between
+// them, the set widths and how deep the pits dish. Janis's split section and
+// her step-up/step-down pair only ever come in whole.
+const KORG_DEGS = [-14, -26, -36, -4, -20, -2, 14, -6, -18, 10, 24, 2, 20, 6, -4, 16, 20];
+const KORG_RADII = [42, 26, 16, 54, 24, 32, 18, 40, 18, 50, 26, 44, 28, 20, 16, 46, 40];
+const MIX_HEAD_MAX = (window.__mixHM || 32);     // degrees: the widest a lip may face off the fall line
+function mixRng(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function mixSources() {
+  const cp = function (s) { const o = {}; for (const k in s) o[k] = Array.isArray(s[k]) ? s[k].map(function (m) { return Object.assign({}, m); }) : s[k]; return o; };
+  const main = BASE_SPEC.map(function (s) { return { hu: s.hu, lipDeg: s.lipDeg, gap: s.gap, hd: s.hd, landDeg: s.landDeg, pre: s.pre || 0, src: 'Main' }; });
+  const korg = KORG_SPEC.map(function (s, i) {
+    const d = KORG_DEGS[i] - (i ? KORG_DEGS[i - 1] : 0);
+    const o = { hu: s.hu, lipDeg: s.lipDeg, gap: s.gap, hd: s.hd, landDeg: s.landDeg, src: 'Korg' };
+    if (Math.abs(d) > 0.5) o.run = [{ turn: d, R: KORG_RADII[i] }]; else o.pre = s.pre || 0;
+    return o;
+  });
+  const opus = OPUS_SPEC.map(function (s) { const o = cp(s); o.src = 'Opus'; return o; });
+  const janis = JANIS_SPEC.map(function (s) { const o = cp(s); o.src = 'Janis'; return o; });
+  return [main, korg, opus, janis];
+}
+// The move vocabulary for a run-in between two sets.
+function mixRandomRun(r) {
+  const sg = r() < 0.5 ? -1 : 1, u = r();
+  const pick = function (a, b) { return a + (b - a) * r(); };
+  if (u < 0.18) return [{ turn: sg * pick(24, 40), R: pick(14, 22) }];                                   // berm
+  if (u < 0.32) return [{ turn: sg * pick(10, 26), R: pick(40, 56) }];                                   // sweeper
+  if (u < 0.42) return [{ turn: sg * pick(66, 84), R: pick(13, 16) }];                                   // hairpin
+  if (u < 0.56) return [{ turn: sg * pick(16, 30), R: pick(18, 24) }, { turn: -sg * pick(14, 30), R: pick(18, 26) }]; // S-bend / chicane
+  if (u < 0.66) return [{ turn: sg * pick(12, 18), R: pick(16, 20) }, { straight: Math.round(pick(4, 9)) }, { turn: sg * pick(12, 18), R: pick(16, 20) }]; // double apex
+  if (u < 0.78) return [{ straight: Math.round(pick(22, 36)), rollers: r() < 0.5 ? 2 : 3 }];              // pump straight
+  if (u < 0.86) return [{ turn: sg * pick(14, 28), R: pick(20, 30) }, { straight: Math.round(pick(18, 30)), rollers: 2 }]; // carve into rollers
+  return null;                                                                                            // straight rhythm double
+}
+function mixPlan(seed) {
+  const r = mixRng(seed), src = mixSources(), n = SPEC.length;
+  const S = new Array(n), used = [0, 0, 0, 0];
+  const withSplit = r() < 0.35, withStep = r() < 0.4;
+  const pickSrc = function () { return Math.floor(r() * 4); };
+  for (let i = 0; i < n; i++) {
+    if (S[i]) continue;
+    if (withSplit && i >= 5 && i <= 8) { S[i] = Object.assign({}, src[3][i]); used[3]++; continue; }
+    if (withStep && i === 9) { S[9] = Object.assign({}, src[3][9]); S[10] = Object.assign({}, src[3][10]); used[3] += 2; continue; }
+    let k = pickSrc();
+    if (k === 3 && (i === 9 || i === 10)) k = 2;          // the step pair only comes whole (above)
+    if (k === 3 && i >= 5 && i <= 7 && !withSplit) k = r() < 0.5 ? 0 : 2; // split sets need their fork
+    S[i] = Object.assign({}, src[k][i]);
+    if (S[i].run) S[i].run = S[i].run.map(function (m) { return Object.assign({}, m); });
+    used[k]++;
+    // turns: keep the set's own run-in, borrow a fresh one, or go straight
+    const u = r();
+    if (u < (window.__mixRunP === undefined ? 0.55 : window.__mixRunP)) { const rr = mixRandomRun(r); if (rr) { S[i].run = rr; delete S[i].pre; } else if (!S[i].run) S[i].pre = S[i].pre || 0; }
+    // set width: most keep their own, some get re-shovelled wider or narrower
+    if (!S[i].table && !S[i].hip && r() < (window.__mixWP === undefined ? 0.3 : window.__mixWP)) S[i].w = +(0.85 + r() * 0.5).toFixed(2);
+  }
+  // first set always needs a run-in from the roll-in
+  if (!S[0].run) S[0].run = [{ straight: 10 }];
+  // keep every lip within MIX_HEAD_MAX of the fall line: flip or shrink turns that would overrun
+  // also keep the line inside the valley: track roughly where it is heading across
+  // the hill and swing bends back toward the middle once it has wandered out
+  let h = 0, xe = 0; const fr = mixRng(seed ^ 0x9e3779b9);
+  const D2R = Math.PI / 180;
+  for (let i = 0; i < n; i++) {
+    const s = S[i];
+    // wandered well out and still heading away: carve a sweeper back toward the middle
+    if (i > 0 && !(withSplit && i >= 5 && i <= 8) && Math.abs(xe) > 28 && Math.sign(h) === Math.sign(xe) && Math.abs(h) > 4) {
+      const back = -Math.sign(h) * Math.min(Math.abs(h) + 12, 34);
+      s.run = [{ turn: back, R: 34 }].concat(s.run || []); delete s.pre;
+    }
+    (s.run || []).forEach(function (mv) {
+      if (mv.turn === undefined) { xe += Math.tan(h * D2R) * (mv.straight || 0); return; }
+      if (Math.abs(xe) > 12 && Math.sign(h + mv.turn) === Math.sign(xe) && fr() < Math.min(0.98, Math.abs(xe) / 25)) mv.turn = -mv.turn;
+      // the farther the trail already faces off the fall line, the likelier the next bend swings it back
+      if (Math.abs(h) > 12 && Math.sign(mv.turn) === Math.sign(h) && fr() < Math.min(0.85, Math.abs(h) / 30)) mv.turn = -mv.turn;
+      if (Math.abs(h + mv.turn) > MIX_HEAD_MAX) {
+        if (Math.abs(h - mv.turn) <= MIX_HEAD_MAX) mv.turn = -mv.turn;
+        else mv.turn = clamp(h + mv.turn, -MIX_HEAD_MAX, MIX_HEAD_MAX) - h;
+      }
+      mv.turn = Math.round(mv.turn);
+      xe += Math.tan((h + mv.turn * 0.5) * D2R) * fixedMoveLen(mv);
+      h += mv.turn;
+    });
+    if (!s.run) xe += Math.tan(h * D2R) * (s.pre || 0);
+    if (s.hip) {
+      if (Math.abs(h + s.hip) > MIX_HEAD_MAX) s.hip = -s.hip;
+      if (Math.abs(h + s.hip) > MIX_HEAD_MAX) delete s.hip;
+      else h += s.hip;
+    }
+    xe += Math.tan(h * D2R) * (40 + s.gap);       // the set itself: takeoff, gap, landing
+  }
+  const floors = [-3.0, -3.5, -4.0, -4.5];
+  return { S: S, used: used, split: withSplit, step: withStep,
+           pitFloor: floors[Math.floor(r() * floors.length)], bank: +(1.25 + r() * 0.3).toFixed(2) };
+}
+// Ghost test ride: before a mixed line is shown, a ghost rider (pumping the
+// rollers, pushing or pulling in the air to hit the landing, like a decent
+// rider would) runs it top to bottom on GrooveLock. Any stall or crash and
+// the line is thrown away and re-dug. Runs in a fraction of a second.
+function mixGhostRide() {
+  const saved = { mode: GROOVE_MODE, lock: GROOVE_LOCK, bestFlow: bike.bestFlow,
+    f: [flash, puff, rumble, sfxBarsCrash, sfxCrash, sfxHop, sfxLand] };
+  const nop = function () {};
+  flash = nop; puff = nop; rumble = nop; sfxBarsCrash = nop; sfxCrash = nop; sfxHop = nop; sfxLand = nop;
+  GROOVE_MODE = 'groove'; GROOVE_LOCK = true;
+  let ok = false, reached = 0;
+  try {
+    respawn(4, 14); bike.freed = false;
+    const endT = lineEndNow() + 15;
+    let steps = 0, lastT = -bike.pos.z, plan = 0, aim = 0;
+    while (steps++ < 120 * 240) {
+      IN.rlean = 0; IN.lx = 0; IN.ly = 0; IN.lean = 0; IN.pull = 0; IN.pitch = 0;
+      IN.tkX = IN.tkA = IN.tkB = IN.tkY = false; IN.r2 = false;
+      if (bike.grounded) { aim = 0; if (bike.pumpAmt > 0.02) IN.pitch = 0.8; }
+      else {
+        if (plan-- <= 0) {
+          plan = 6; aim = 0;
+          const t0 = -bike.pos.z; let m = null;
+          for (let i = 0; i < MOD.length; i++) if (t0 >= MOD[i].L - 1 && t0 < MOD[i].nb) { m = MOD[i]; break; }
+          if (m && t0 < m.M) {
+            let x = bike.pos.x, y = bike.pos.y, z = bike.pos.z, vx = bike.vel.x, vy = bike.vel.y, vz = bike.vel.z, k = 0;
+            while (k++ < 600) { vy -= G / 60; x += vx / 60; y += vy / 60; z += vz / 60; if (vy < 0 && y <= terrainH(x, z) + RIDE_H) break; }
+            const lt = -z;
+            aim = lt < m.M + 1.5 ? -1 : (lt > m.M + 0.55 * (m.nb - m.M) ? 1 : 0);
+          }
+        }
+        IN.pitch = aim;
+      }
+      stepBike(1 / 120);
+      const t = -bike.pos.z;
+      if (bike.crashing || t < lastT - 5) break;
+      lastT = t; if (t > reached) reached = t;
+      if (t > endT) { ok = true; break; }
+    }
+  } catch (e) { ok = false; }
+  IN.pitch = 0; IN.lean = 0;
+  flash = saved.f[0]; puff = saved.f[1]; rumble = saved.f[2]; sfxBarsCrash = saved.f[3]; sfxCrash = saved.f[4]; sfxHop = saved.f[5]; sfxLand = saved.f[6];
+  GROOVE_MODE = saved.mode; GROOVE_LOCK = saved.lock;
+  respawn(4, 14); bike.bestFlow = saved.bestFlow; bike.msg = ''; bike.msgT = 0;
+  if (!GROOVE_LOCK) { bike.freed = true; bike.leftCenter = false; }
+  return { ok: ok, reached: reached };
+}
+let mixSeedLast = 0;
+function rideMixedLine(seed, name, noGhost) {
+  let best = null;
+  for (let k = 0; k < 8; k++) {
+    const sd = (seed + k * 7919) >>> 0;
+    buildMix(sd, name);
+    if (noGhost) return;
+    if (mixMaxX() > MIX_X_MAX) { window.__mixTries = k + 1; continue; }
+    const g = mixGhostRide();
+    window.__mixTries = k + 1;
+    if (g.ok) return;
+    if (!best || g.reached > best.reached) best = { sd: sd, reached: g.reached };
+  }
+  if (best) buildMix(best.sd, name); else buildMix(seed, name);
+}
+const MIX_X_MAX = 78;      // how far across the hill a line may wander (Korg reaches 73; the edge of the world is 91)
+function mixMaxX() { let m = 0; for (let t = 0; t < lineEndNow() + 70; t += 3) m = Math.max(m, Math.abs(trackCenter(t))); return m; }
+function buildMix(seed, name) {
+  const P = mixPlan(seed);
+  mixSeedLast = seed;
+  PIT_FLOOR = null; PROFILE_OVR = null; splitSide = 0; _trunkGrid = null;
+  buildFixedLine(P.S, name, { pitFloor: P.pitFloor, bank: P.bank,
+    split: P.split ? { fork: 5, merge: 8, off: 13, L: { scale: 1.0, w: 0.85 }, R: { scale: 0.78, w: 1.35 } } : null });
+  window.__mixPlan = P;
+}
 function digNewLine() {
   lineCount++;
-  copySpecFrom(BASE_SPEC);
-  rebuildLine(6);
-  PACK_END = MOD[MOD.length - 1].nb;
-  rollerSpacing = 14; rollerHeight = 0.6;
-  varyCenterline();
-  markLine(nextLineName());
-  applyLine();
+  rideMixedLine((Math.random() * 4294967296) >>> 0, nextLineName());
 }
 function backToIntro() {
   respawn(4, 14);
@@ -4778,6 +5468,7 @@ function backToIntro() {
   const pick = document.getElementById('linePick');
   if (pick) pick.style.display = '';
   const sb = document.getElementById('settingsBtn'); if (sb) sb.style.display = '';
+  const bb = document.getElementById('buildBtn'); if (bb) { bb.style.display = ''; if (window.__tbPlace) setTimeout(window.__tbPlace, 0); }
 }
 function respawn(t, speed) {
   const z = -Math.max(t, 4), x = trackCenter(-z);
@@ -4790,7 +5481,7 @@ function respawn(t, speed) {
   bike.grounded = true; bike.airTime = 0; bike.timeScale = 1; bike.stall = 0; bike.landCd = 0;
   bike.trickRoll = 0; bike.trickWasThrown = 0;
   bike.sm = 0; bike.smHold = 0; bike.smWait = 0; bike.smArm = false; bike.nh = 0; bike.td = 0; bike.tb = 0; bike.r15Thrown = ''; bike.trkBars = 0; bike.trkQ.identity();
-  bike.crashing = false; bike.crashT = 0; bike.crashMode = ''; bike.flipPitch = 0; bike.manualT = 0;
+  bike.crashing = false; bike.crashT = 0; bike.crashMode = ''; if (!GROOVE_LOCK) { bike.freed = true; bike.leftCenter = false; } bike.flipPitch = 0; bike.manualT = 0;
   bike.progMax = -bike.pos.z;
   if (t <= 4) { bike.flow = 0; bike.checkpoint = 4; bike.bestAir = 0; roast.total = 0; roast.lines = []; roast.cur = null; roastClaimed = false; topFlash = 0; htRun = 0; htArmed = true; if (topRoast > 0) roastLive = true; }
   bike.msg = ''; bike.msgT = 0;
@@ -4873,10 +5564,10 @@ function stepAirTricks(b, dt) {
   if (IN.tkSide) b.trkSide = IN.tkSide > 0 ? 1 : -1;
   const onS = b.smArm, onY = IN.tkY && !onS, onX = IN.tkX && !onS && !onY, onB = IN.tkB && !onS && !onY && !onX;
   const others = function (me) { return Math.max(me === 'sm' ? 0 : b.sm, me === 'nh' ? 0 : b.nh, me === 'td' ? 0 : b.td, me === 'tb' ? 0 : b.tb); };
-  if (b.td < 0.03) b.tdSide = b.trkSide;
+  if (b.td < 0.03) { b.tdSide = b.trkSide; b.tdKind = IN.r2 ? 'fl' : 'td'; }
   if (b.tb < 0.03) b.tbSide = b.trkSide;
   const goS = onS && others('sm') < 0.15, goY = onY && others('nh') < 0.15;
-  const goX = onX && others('td') < 0.15 && b.tdSide === b.trkSide, goB = onB && others('tb') < 0.15 && b.tbSide === b.trkSide;
+  const goX = onX && others('td') < 0.15 && b.tdSide === b.trkSide && (IN.r2 ? 'fl' : 'td') === b.tdKind, goB = onB && others('tb') < 0.15 && b.tbSide === b.trkSide;
   b.sm += ((goS ? 1 : 0) - b.sm) * expLerp(goS ? 4.5 : 7, dt);
   b.nh += ((goY ? 1 : 0) - b.nh) * expLerp(goY ? 6 : 8, dt);
   b.td += ((goX ? 1 : 0) - b.td) * expLerp(goX ? 5 : 7, dt);
@@ -4884,10 +5575,20 @@ function stepAirTricks(b, dt) {
   if (goS && b.sm > 0.5) b.smHold += dt; else b.smHold = Math.max(0, b.smHold - 3 * dt);
   if (b.sm > 0.6) b.r15Thrown = 'superman';
   else if (b.nh > 0.6) b.r15Thrown = 'no-hander';
-  else if (b.td > 0.6) b.r15Thrown = b.tdSide > 0 ? 'turndown right' : 'turndown left';
+  else if (b.td > 0.6) b.r15Thrown = (b.tdKind === 'fl' ? 'flatty ' : 'turndown ') + (b.tdSide > 0 ? 'right' : 'left');
   else if (b.tb > 0.6) b.r15Thrown = b.tbSide > 0 ? 'toboggan (left hand)' : 'toboggan (right hand)';
 }
-const R16TD = { up: 1.30, roll: 0.22, yaw: 0.25, side: -0.20, fwd: 0.04, down: 0.30 }, R16TB = { dip: 0.70, bars: 2.15 };
+window.R33TD = window.R33TD || { back: 0.0, up: 0.35, lat: 0.0, chest: 0.25, lean: 0.0, hinge: -0.15, b0: 0, b1: 0, b2: 0, b3: 0, n4: 0.6, n5: 0.5 };
+window.R32TD = window.R32TD || { back: 0.40, up: 0.16, lat: 0.10, chest: 0.70, lean: 0.38, hinge: 1.30, b0: 0.60, b1: 0.65, b2: 0.40, b3: 0.18 };
+// R32 (Mike): the old turndown stood the bike up on its tail in front of him, so his chest and a leg had to
+// go through the front wheel and frame (up to 17 cm). Now it is a real turndown: the bike lays out on its
+// side under him, front end turned down, bars a bit past a quarter turn. Body twist and head are unchanged.
+// R33: that laid-out move is now the flatty (R2 + X); X alone is a true turndown again.
+const R16FL = { up: -0.25, roll: 1.45, yaw: -0.30, side: -0.20, fwd: 0.0, down: 0.10, bars: 1.6 };
+// R35 (Mike's side photo): fully clicked. Bike stood near vertical on its tail, nose up ~70 deg and
+// turned across him, bars reversed, cranks counter-rotated so both legs lock out; rider tall over the head tube.
+let R16TD = { up: 1.2, roll: 0.0, yaw: 0.6, side: 0.0, fwd: 0.42, down: 0.55, bars: Math.PI, crank: -0.6 };
+const R16TB = { dip: 0.70, bars: 2.15 };
 const R15P = { grip: new THREE.Vector3(0, 1.27, -0.30), mid: new THREE.Vector3(0, 0.95, -0.12), td: new THREE.Vector3(0, 1.05, -0.24), stem: new THREE.Vector3(0, 1.12, -0.32), bb: new THREE.Vector3(0, 0.66, 0.12),
   q: new THREE.Quaternion(), qa: new THREE.Quaternion(), v: new THREE.Vector3() };
 // rotate bikeVisual by the bike-local rotation q about the bike-local pivot P
@@ -4895,8 +5596,31 @@ function r15Rot(q, P) {
   R15P.v.copy(P).applyQuaternion(q).negate().add(P).applyQuaternion(bikeVisual.quaternion);
   bikeVisual.position.add(R15P.v); bikeVisual.quaternion.multiply(q);
 }
+// R35: the GLB cranks + pedals sit on their own pivot at the bottom bracket, so in the
+// clicked turndown they can counter-rotate and stay level under locked legs.
+let crankPivot = null;
+function crankSetup() {
+  crankPivot = new THREE.Group();
+  bikeVisual.updateWorldMatrix(true, true);
+  const inv = new THREE.Matrix4().copy(bikeVisual.matrixWorld).invert();
+  const BB = new THREE.Vector3(0, 0.61, 0.13);
+  const parts = [];
+  bikeVisual.traverse(function (o) {
+    if (!o.isMesh || !o.material || /Chain|Cog/.test(o.material.name || '')) return;
+    o.geometry.computeBoundingBox();
+    const c = o.geometry.boundingBox.getCenter(new THREE.Vector3()).applyMatrix4(o.matrixWorld).applyMatrix4(inv);
+    const sz = o.geometry.boundingBox.getSize(new THREE.Vector3());
+    if (Math.abs(c.y - BB.y) < 0.04 && c.z > -0.1 && c.z < 0.36 && Math.abs(c.x) < 0.2 && sz.y < 0.15 && sz.z < 0.4) parts.push(o);
+  });
+  if (parts.length < 3) return;
+  crankPivot.position.copy(BB);
+  bikeVisual.add(crankPivot); crankPivot.updateWorldMatrix(true, false);
+  parts.forEach(function (o) { crankPivot.attach(o); });
+}
 function poseAirTricks(b) {
   b.trkBars = 0; b.trkQ.identity();
+  if (crankPivot === null) { try { crankSetup(); } catch (e) { crankPivot = false; } }
+  if (crankPivot) crankPivot.rotation.x = (b.td > 1e-3 && b.tdKind !== 'fl') ? (R16TD.crank || 0) * b.td : 0;
   const Q = R15P.q, A = R15P.qa;
   if (b.sm > 1e-3) {
     // superman: the bike hangs off the hands, rear dropping away the longer it's held
@@ -4911,14 +5635,14 @@ function poseAirTricks(b) {
   if (b.td > 1e-3) {
     // R16 turndown: bike stood up on its tail (rear low, front high, nearly vertical) about the cranks,
     // a little cock-eyed, slid forward/beside the rider so the head tube sits in front of his belly; bars a half turn
-    const s = b.tdSide, t = b.td;
-    R15P.v.set(-s * R16TD.side * t, -R16TD.down * t, -R16TD.fwd * t).applyQuaternion(bikeVisual.quaternion);
+    const s = b.tdSide, t = b.td, P = b.tdKind === 'fl' ? R16FL : R16TD;
+    R15P.v.set(-s * P.side * t, -P.down * t, -P.fwd * t).applyQuaternion(bikeVisual.quaternion);
     bikeVisual.position.add(R15P.v);
-    Q.setFromAxisAngle(AX_Y, -s * R16TD.yaw * t);
-    Q.multiply(A.setFromAxisAngle(AX_Z, s * R16TD.roll * t));
-    Q.multiply(A.setFromAxisAngle(AX_X, R16TD.up * t));
+    Q.setFromAxisAngle(AX_Y, -s * P.yaw * t);
+    Q.multiply(A.setFromAxisAngle(AX_Z, s * P.roll * t));
+    Q.multiply(A.setFromAxisAngle(AX_X, P.up * t));
     r15Rot(Q, R15P.bb);
-    b.trkBars -= s * Math.PI * t;   // R17: reversed (was += )
+    b.trkBars -= s * (P.bars === undefined ? Math.PI : P.bars) * t;   // R17: reversed (was += )
   }
   if (b.tb > 1e-3) {
     // R16 toboggan: nose down ~40 deg about the stem, rear wheel up under/behind the rider's butt;
@@ -4935,6 +5659,7 @@ function poseAirTricks(b) {
 function launch() { bike.grounded = false; bike.airTime = 0; bike.airBase = bike.pos.y; bike.airPeak = 0; }
 
 function stepBike(dt) {
+  splitChoose();
   const b = bike;
   b.hopCd = Math.max(0, b.hopCd - dt);
   b.landCd = Math.max(0, b.landCd - dt);
@@ -4984,6 +5709,10 @@ function stepBike(dt) {
     const leaningFull = Math.abs(IN.lean) >= FULL_LEAN_THRESHOLD;
     if (leaningFull) b.holdLeanT += dt; else b.holdLeanT = 0;
     if (b.holdLeanT >= BREAKAWAY_HOLD_T) { b.freed = true; b.leftCenter = false; }
+    if (!GROOVE_LOCK) {
+      b.freed = true; b.leftCenter = false; b.holdLeanT = 0; b.rejoinT = 0;
+      grooveCarry(b);
+    }
     // Per request: small steering nudges should register immediately
     // even while still locked to the centerline, not only after a full
     // 1.5s breakaway hold. Previously b.yaw was ONLY touched inside
@@ -5010,7 +5739,7 @@ function stepBike(dt) {
           while (dy < -Math.PI) dy += 2 * Math.PI;
           b.yaw += dy * expLerp(5, dt);
         }
-        b.yaw = clamp(b.yaw + (IN.lean * 0.80 + IN.rlean * 0.35) * dt * Math.min(1, sp / 4), -0.85, 0.85);
+        b.yaw = clamp(b.yaw + (IN.lean * 0.80 + IN.rlean * 0.35) * dt * Math.min(1, sp / 4), -yawLim(), yawLim());
       }
     }
     FWD.set(-Math.sin(b.yaw), 0, -Math.cos(b.yaw));
@@ -5172,10 +5901,11 @@ function stepBike(dt) {
     // b.rejoinT blends over a short FIXED duration there, not a
     // per-frame lag that never fully resolves.
     {
+      if (GROOVE_MODE === 'trail') px = trailClampX(b, px, pz, dt);
       const target = trackCenter(-pz);
       const offCenter = px - target;
       if (b.freed && Math.abs(offCenter) > CENTER_REJOIN_TOL) b.leftCenter = true;
-      if (b.freed && b.leftCenter && Math.abs(offCenter) < CENTER_REJOIN_TOL) {
+      if (GROOVE_LOCK && b.freed && b.leftCenter && Math.abs(offCenter) < CENTER_REJOIN_TOL) {
         b.freed = false;
         b.holdLeanT = 0;
         b.leftCenter = false;
@@ -5363,7 +6093,7 @@ function stepBike(dt) {
     if (bothBack) b.flipPitch += 7.0 * dt;
     else if (bothFwd) b.flipPitch -= 7.0 * dt;
     else b.flipPitch += (0 - b.flipPitch) * expLerp(4, dt);
-    b.yaw = clamp(b.yaw + IN.lean * 0.55 * dt, -0.85, 0.85);
+    b.yaw = clamp(b.yaw + IN.lean * 0.55 * dt, -yawLim(), yawLim());
     // 360 spin: free-running, no clamp, driven straight off L1/R1 (or
     // Q/E) -- held, not a flick, so you can also stop a spin partway
     // through for e.g. a 180. Deliberately NOT added into b.yaw itself,
@@ -5394,6 +6124,7 @@ function stepBike(dt) {
         if (nlA > 1e-4) { b.vel.x = nxA / nlA * hsAir; b.vel.z = nzA / nlA * hsAir; }
       }
     }
+    hipAssist(b, dt);
     // Same hard 50mph cap as the grounded branch -- clamps magnitude
     // only, so pop/tuck/the air-flow effect/air-steering still shape
     // direction and feel normally, it just can't push TOTAL speed past
@@ -5416,7 +6147,9 @@ function stepBike(dt) {
       const cxHereAir = trackCenter(-b.pos.z);
       const offCenterAir = b.pos.x - cxHereAir;
       const dOffAir = Math.abs(offCenterAir);
-      if (dOffAir > 1e-4) {
+      if (!GROOVE_LOCK) grooveCarry(b);
+      if (GROOVE_MODE === 'trail') b.pos.x = trailClampX(b, b.pos.x, b.pos.z, dt);
+      if (GROOVE_LOCK && dOffAir > 1e-4) {
         const distShapeAir = 1 - smootherstep(0, CENTER_PULL_FADE, dOffAir);
         const steerActiveAir = Math.min(1, Math.abs(IN.lean) / 0.15);
         const envelopeAir = distShapeAir * (1 - steerActiveAir);
@@ -5613,6 +6346,10 @@ function stepBike(dt) {
   const want = (!b.grounded && b.airTime > 0.12) ? TIME_AIR : 1;
   b.timeScale += (want - b.timeScale) * expLerp(b.grounded ? 14 : 9, dt / Math.max(b.timeScale, 0.05));
 
+  if (GROOVE_MODE === 'free' && !b.crashing && trunkHit(b)) {
+    b.crashing = true; b.crashT = 1.6; b.crashMode = 'forward';
+    b.vel.set(0, 0, 0); flash('tree'); try { sfxBarsCrash(); rumble(1, 700); } catch (e) {}
+  }
   const t = -b.pos.z;
   for (let i = 0; i < MOD.length; i++) {
     const cp = MOD[i].b - 22;
@@ -6055,7 +6792,7 @@ function paintDecal(word) {
   mat.transparent = false;
   mat.needsUpdate = true;
 }
-function start() { if (window.__settingsOpen) return; started = true; overlay.style.display = 'none'; { const sb = document.getElementById('settingsBtn'); if (sb) sb.style.display = 'none'; } const pick = document.getElementById('linePick'); if (pick) pick.style.display = 'none'; const ms = document.getElementById('modeSwitch'); if (ms) ms.style.display = 'none'; initAudio(); }
+function start() { if (window.__settingsOpen) return; started = true; overlay.style.display = 'none'; { const sb = document.getElementById('settingsBtn'); if (sb) sb.style.display = 'none'; const bb = document.getElementById('buildBtn'); if (bb) bb.style.display = 'none'; } const pick = document.getElementById('linePick'); if (pick) pick.style.display = 'none'; const ms = document.getElementById('modeSwitch'); if (ms) ms.style.display = 'none'; initAudio(); }
 overlay.addEventListener('click', start);
 // ---- R19 Settings page: pick the rider by portrait. Fixed layers over the intro (the intro card is never re-laid-out,
 // so no flicker); the choice loads at once on the parked bike and is remembered (localStorage 'woodline-rider').
@@ -6095,7 +6832,23 @@ overlay.addEventListener('click', start);
       grid.appendChild(b);
     });
   }
-  function open(ev) { if (ev) { ev.stopPropagation(); ev.preventDefault(); } window.__settingsOpen = true; build(); page.classList.add('open'); paint(); }
+  const gRow = document.getElementById('grooveRow'), gNote = document.getElementById('grooveNote');
+  const gNotes = { groove: 'Locked to the line. Hold full lean 1.5 s to break away.',
+    trail: 'Pick your line anywhere on the dirt. The trail edges keep you in.',
+    free: 'Ride anywhere, woods included. Trees are solid.' };
+  function paintGroove() {
+    const m = window.getGrooveMode ? window.getGrooveMode() : 'groove';
+    if (gRow) gRow.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x.dataset.m === m); });
+    if (gNote) gNote.textContent = gNotes[m] || '';
+  }
+  if (gRow) gRow.querySelectorAll('button').forEach(function (x) {
+    x.addEventListener('click', function (ev) {
+      ev.stopPropagation(); ev.preventDefault();
+      if (window.setGrooveMode) window.setGrooveMode(x.dataset.m);
+      paintGroove();
+    });
+  });
+  function open(ev) { if (ev) { ev.stopPropagation(); ev.preventDefault(); } window.__settingsOpen = true; build(); page.classList.add('open'); paint(); paintGroove(); }
   function close(ev) { if (ev) { ev.stopPropagation(); ev.preventDefault(); } page.classList.remove('open'); setTimeout(function () { window.__settingsOpen = false; }, 0); }
   btn.addEventListener('click', open);
   document.getElementById('settingsBack').addEventListener('click', close);
@@ -6103,6 +6856,406 @@ overlay.addEventListener('click', start);
   addEventListener('keydown', function (ev) { if (window.__settingsOpen && ev.code === 'Escape') close(ev); }, true);
   window.__settings = { open: open, close: close };
 })();
+// ---- R37 Trail Builder -------------------------------------------------------
+// Build a line top to bottom, one set at a time. Slot i always offers the sets
+// made for that stage of a line (Main, Korg, Opus or Janis jump i), so the speed
+// you arrive with always fits. What can come next is filtered by where the line
+// already is: run-ins that would turn a lip too far off the fall line, or drive
+// the trail off the hill, are greyed out with the reason.
+const TB_RUNS = [
+  { id: 'own',    label: 'ITS OWN',        tip: "the set's own run-in from its line" },
+  { id: 'rhythm', label: 'RHYTHM',         tip: 'straight off the last landing', mv: null },
+  { id: 'str',    label: 'STRAIGHT',       tip: 'a short straight', mv: [{ straight: 14 }] },
+  { id: 'pump',   label: 'PUMP ROLLERS',   tip: 'a straight with three rollers', mv: [{ straight: 30, rollers: 3 }] },
+  { id: 'bL',     label: 'BERM LEFT',      tip: 'a firm left berm', mv: [{ turn: -30, R: 18 }] },
+  { id: 'bR',     label: 'BERM RIGHT',     tip: 'a firm right berm', mv: [{ turn: 30, R: 18 }] },
+  { id: 'wL',     label: 'SWEEPER LEFT',   tip: 'a long open left', mv: [{ turn: -18, R: 46 }] },
+  { id: 'wR',     label: 'SWEEPER RIGHT',  tip: 'a long open right', mv: [{ turn: 18, R: 46 }] },
+  { id: 'hL',     label: 'HAIRPIN LEFT',   tip: 'a tight hairpin left', mv: [{ turn: -70, R: 14 }] },
+  { id: 'hR',     label: 'HAIRPIN RIGHT',  tip: 'a tight hairpin right', mv: [{ turn: 70, R: 14 }] },
+  { id: 'sL',     label: 'S-BEND LEFT',    tip: 'left then right', mv: [{ turn: -24, R: 20 }, { turn: 24, R: 22 }] },
+  { id: 'sR',     label: 'S-BEND RIGHT',   tip: 'right then left', mv: [{ turn: 24, R: 20 }, { turn: -24, R: 22 }] }
+];
+const TB_W = [{ id: 'stock', label: 'STOCK', w: null }, { id: 'narrow', label: 'NARROW', w: 0.85 }, { id: 'wide', label: 'WIDE', w: 1.3 }];
+const TB_SETS = ['Main', 'Korg', 'Opus', 'Janis', 'SPLIT', 'STEP'];
+const TB_PITS = [-3.0, -3.5, -4.0, -4.5];
+const TB_HEAD_MAX = 32, TB_X_MAX = 64, TB_X_HARD = 78, TB_N = 17;
+const TB_COL = { Main: '#e7c27a', Korg: '#78beff', Opus: '#c88cff', Janis: '#ff826e', SPLIT: '#ff826e', STEP: '#ff826e' };
+function tbSrc() { if (!tbSrc.c) tbSrc.c = mixSources(); return tbSrc.c; }
+// The set occupying slot i for a step list: {src block, piece}
+function tbBlock(setIdx, i) {
+  const src = tbSrc();
+  if (setIdx === 4 || setIdx === 5) return src[3][i];
+  return src[setIdx][i];
+}
+function tbSetLabel(setIdx, i) {
+  const b = tbBlock(setIdx, i);
+  if (setIdx === 4) return 'the split: two lips, big side or flow side, 4 sets';
+  if (setIdx === 5) return 'step-up onto a plateau, step-down into a long landing, 2 sets';
+  let k = b.table ? 'table' : (b.hip ? 'hip ' + (b.hip < 0 ? 'left' : 'right') : (b.lipDeg >= 80 ? 'vert booter' : 'booter'));
+  if (b.w && b.w < 1) k = 'narrow ' + k; else if (b.w && b.w > 1.15) k = 'wide ' + k;
+  return k + ', ' + b.hd.toFixed(1) + ' m';
+}
+// What a step does to the line's heading (deg) and drift across the hill (m), as in mixPlan.
+function tbRunMoves(step, i) {
+  if (step.piece) return (tbBlock(3, i).run || null);
+  const r = TB_RUNS[step.run];
+  if (r.id === 'own') return tbBlock(step.set, i).run || null;
+  return r.mv;
+}
+function tbAdvance(st, step, i) {
+  const D2R = Math.PI / 180;
+  let h = st.h, xe = st.xe;
+  const mv = tbRunMoves(step, i), b = tbBlock(step.set, i);
+  if (mv) mv.forEach(function (m) {
+    if (m.turn === undefined) { xe += Math.tan(h * D2R) * (m.straight || 0); return; }
+    xe += Math.tan((h + m.turn * 0.5) * D2R) * fixedMoveLen(m); h += m.turn;
+  });
+  else xe += Math.tan(h * D2R) * (b.pre || 0);
+  const hLip = h;
+  if (b.hip) h += b.hip;
+  xe += Math.tan(h * D2R) * (40 + b.gap);
+  return { h: h, xe: xe, hLip: hLip };
+}
+function tbState(steps, upto) {
+  let st = { h: 0, xe: 0 };
+  for (let i = 0; i < upto; i++) st = tbAdvance(st, steps[i], i);
+  return st;
+}
+// null when legal, else the reason it isn't
+function tbWhyNot(steps, i, step) {
+  const st = tbState(steps, i);
+  const s = step.set;
+  if (s === 3 && i >= 5 && i <= 7) return 'this Janis set only comes inside the split';
+  if (s === 3 && (i === 9 || i === 10)) return 'this Janis set only comes as the step-up piece';
+  if (s === 4 && i !== 5) return 'the split starts at set 6';
+  if (s === 5 && i !== 9) return 'the step-up starts at set 10';
+  if (!step.piece && TB_RUNS[step.run].id === 'rhythm' && i === 0) return 'the first set needs a run-in off the roll-in';
+  // a piece is checked across every set it fills
+  const parts = s === 4 ? [step, { set: 4, piece: true }, { set: 4, piece: true }, { set: 4, piece: true }]
+              : (s === 5 ? [step, { set: 5, piece: true }] : [step]);
+  let cur = st;
+  for (let k = 0; k < parts.length; k++) {
+    const nx = tbAdvance(cur, parts[k], i + k);
+    if (Math.abs(nx.hLip) > TB_HEAD_MAX) return 'turns the lip too far off the fall line';
+    if (Math.abs(nx.h) > TB_HEAD_MAX) return 'the hip lands too far off the fall line';
+    if ((Math.abs(nx.xe) > TB_X_MAX && Math.sign(nx.h) === Math.sign(nx.xe) && Math.abs(nx.h) > 3) || Math.abs(nx.xe) > TB_X_HARD) return 'runs the trail off the hill';
+    cur = nx;
+  }
+  return null;
+}
+// Expand a picked step into the slots it fills (pieces fill 4 or 2)
+function tbPlace(steps, step) {
+  const i = steps.length;
+  if (step.set === 4) { for (let k = 0; k < 4; k++) steps.push({ set: 4, run: 0, w: 0, piece: true, head: k === 0 }); return; }
+  if (step.set === 5) { steps.push({ set: 5, run: step.run, w: 0, piece: false, head: true }); steps.push({ set: 5, run: 0, w: 0, piece: true }); return; }
+  steps.push({ set: step.set, run: step.run, w: step.w });
+  return i;
+}
+function tbUndo(steps) {
+  if (!steps.length) return;
+  const last = steps[steps.length - 1];
+  if (last.set === 4) { while (steps.length && steps[steps.length - 1].set === 4) steps.pop(); return; }
+  if (last.set === 5) { while (steps.length && steps[steps.length - 1].set === 5) steps.pop(); return; }
+  steps.pop();
+}
+function tbFill(steps, seed) {
+  const r = mixRng(seed);
+  let guard = 0;
+  while (steps.length < TB_N && guard++ < 400) {
+    const i = steps.length;
+    let set = Math.floor(r() * 4);
+    if (i === 5 && r() < 0.35) set = 4;
+    else if (i === 9 && r() < 0.4) set = 5;
+    else if (set === 3 && ((i >= 5 && i <= 7) || i === 9 || i === 10)) set = r() < 0.5 ? 0 : 2;
+    let run = r() < 0.45 ? 0 : Math.floor(r() * TB_RUNS.length);
+    const stNow = tbState(steps, i);
+    if (Math.abs(stNow.xe) > 25 && r() < 0.7) run = stNow.xe > 0 ? (r() < 0.5 ? 4 : 6) : (r() < 0.5 ? 5 : 7);   // swing back toward the middle
+    const w = r() < 0.25 ? 1 + Math.floor(r() * 2) : 0;
+    let step = { set: set, run: run, w: w, piece: set === 4 };
+    if (tbWhyNot(steps, i, step)) { step.run = 2; if (tbWhyNot(steps, i, step)) { step.run = 0; if (tbWhyNot(steps, i, step)) continue; } }
+    tbPlace(steps, step);
+  }
+}
+// Turn a full step list into the fixed-line spec buildFixedLine takes
+function tbToSpec(steps) {
+  const src = mixSources(), S = [];
+  let split = false;
+  for (let i = 0; i < TB_N; i++) {
+    const st = steps[i];
+    const b = Object.assign({}, (st.set >= 4) ? src[3][i] : src[st.set][i]);
+    if (b.run) b.run = b.run.map(function (m) { return Object.assign({}, m); });
+    if (st.set === 4) split = true;
+    if (st.set < 4 || (st.set === 5 && st.head)) {
+      const R = TB_RUNS[st.run];
+      if (R.id === 'rhythm') { delete b.run; b.pre = 0; }
+      else if (R.id !== 'own') { b.run = R.mv.map(function (m) { return Object.assign({}, m); }); delete b.pre; }
+      if (st.set < 4 && TB_W[st.w].w && !b.table && !b.hip) b.w = TB_W[st.w].w;
+    }
+    S.push(b);
+  }
+  if (!S[0].run) S[0].run = [{ straight: 10 }];
+  return { S: S, split: split };
+}
+function tbBuild(line) {
+  const P = tbToSpec(line.steps);
+  PIT_FLOOR = null; PROFILE_OVR = null; splitSide = 0; _trunkGrid = null;
+  buildFixedLine(P.S, line.name || 'my line', { pitFloor: TB_PITS[line.pit || 0], bank: 1.4,
+    split: P.split ? { fork: 5, merge: 8, off: 13, L: { scale: 1.0, w: 0.85 }, R: { scale: 0.78, w: 1.35 } } : null });
+}
+// Share codes: WL1 + pit digit + two base-36 chars per slot
+function tbEncode(line) {
+  let s = 'WL1' + (line.pit || 0);
+  line.steps.forEach(function (st) {
+    const v = st.set + 6 * st.run + 78 * st.w;
+    s += ('0' + v.toString(36)).slice(-2);
+  });
+  return s.toUpperCase();
+}
+function tbDecode(code) {
+  code = String(code || '').trim().toLowerCase().replace(/[^0-9a-z]/g, '');
+  if (code.slice(0, 3) !== 'wl1' || code.length !== 4 + TB_N * 2) return null;
+  const pit = +code[3];
+  if (!(pit >= 0 && pit < TB_PITS.length)) return null;
+  const steps = [];
+  for (let i = 0; i < TB_N; i++) {
+    const v = parseInt(code.substr(4 + i * 2, 2), 36);
+    if (!(v >= 0)) return null;
+    const set = v % 6, run = Math.floor(v / 6) % 13, w = Math.floor(v / 78);
+    if (run >= TB_RUNS.length || w > 2) return null;
+    const st = { set: set, run: run, w: w };
+    if (set === 4) { st.piece = true; st.head = i === 5; }
+    if (set === 5) { st.head = i === 9; st.piece = i === 10; }
+    steps.push(st);
+  }
+  // re-check every slot against the same rules the builder uses
+  const chk = [];
+  for (let i = 0; i < TB_N; i++) {
+    const st = steps[i];
+    if (st.set === 4 && i >= 6 && i <= 8) { chk.push(st); continue; }
+    if (st.set === 5 && i === 10) { chk.push(st); continue; }
+    if (tbWhyNot(chk, i, st)) return null;
+    chk.push(st);
+  }
+  return { pit: pit, steps: steps };
+}
+// Saved lines: up to 4, shown in the line picker after the dug lines
+function tbSaved() { try { return JSON.parse(localStorage.getItem('woodline-my-lines') || '[]').slice(0, 4); } catch (e) { return []; } }
+function tbSaveList(l) { try { localStorage.setItem('woodline-my-lines', JSON.stringify(l.slice(0, 4))); } catch (e) {} }
+function rideCustomLine(j) {
+  const L = tbSaved()[j];
+  const d = L && tbDecode(L.code);
+  if (!d) { digNewLine(); return; }
+  tbBuild({ name: L.name, pit: d.pit, steps: d.steps });
+}
+
+// ---- the builder screen --------------------------------------------------
+(function () {
+  const page = document.getElementById('builderPage'), btn = document.getElementById('buildBtn');
+  if (!page || !btn) return;
+  const $ = function (id) { return document.getElementById(id); };
+  const map = $('tbMap'), ctx = map.getContext('2d');
+  const ed = { name: '', pit: 1, steps: [], run: 0, w: 0, test: null, msg: '' };
+  let focusEl = null;
+  function place() {
+    const sb = $('settingsBtn');
+    if (!sb || getComputedStyle(sb).display === 'none') { btn.style.display = 'none'; return; }
+    const r = sb.getBoundingClientRect();
+    if (r.width > 0) { btn.style.left = Math.round(r.right + 10) + 'px'; btn.style.top = Math.round(r.top) + 'px'; btn.style.height = Math.round(r.height) + 'px'; }
+  }
+  setTimeout(place, 50); setTimeout(place, 600); addEventListener('resize', place);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { setTimeout(place, 30); });
+  window.__tbPlace = place;
+  function chip(label, on, why, fn, color) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'tbChip tbF' + (on ? ' on' : '') + (why ? ' off' : '');
+    b.textContent = label;
+    if (color) b.style.borderLeft = '6px solid ' + color;
+    if (why) b.title = why;
+    b.addEventListener('click', function (ev) {
+      ev.stopPropagation(); ev.preventDefault();
+      if (why) { ed.msg = label + ': ' + why; paint(); return; }
+      fn();
+    });
+    return b;
+  }
+  function stepFor(set) { return { set: set, run: set === 4 ? 0 : ed.run, w: set >= 4 ? 0 : ed.w, piece: set === 4 }; }
+  function paint() {
+    const i = ed.steps.length, full = i >= TB_N;
+    $('tbHead').textContent = full ? 'LINE COMPLETE: 17 SETS' : 'SET ' + (i + 1) + ' OF ' + TB_N;
+    const runs = $('tbRuns'), sets = $('tbSets'), ws = $('tbWs'), pits = $('tbPits');
+    runs.innerHTML = ''; sets.innerHTML = ''; ws.innerHTML = ''; pits.innerHTML = '';
+    $('tbPick').style.display = full ? 'none' : '';
+    if (!full) {
+      TB_RUNS.forEach(function (R, k) {
+        let why = null;
+        if (R.id !== 'own') {
+          // legal for at least one set?
+          const any = [0, 1, 2, 3, 5].some(function (s) { return !tbWhyNot(ed.steps, i, { set: s, run: k, w: 0 }); });
+          if (!any) why = tbWhyNot(ed.steps, i, { set: 0, run: k, w: 0 }) || tbWhyNot(ed.steps, i, { set: 1, run: k, w: 0 }) || 'not possible here';
+        }
+        runs.appendChild(chip(R.label, ed.run === k, why, function () { ed.run = k; ed.msg = ''; paint(); }));
+      });
+      TB_W.forEach(function (W, k) { ws.appendChild(chip(W.label, ed.w === k, null, function () { ed.w = k; paint(); })); });
+      [0, 1, 2, 3, 4, 5].forEach(function (s) {
+        if (s === 4 && i !== 5) return;
+        if (s === 5 && i !== 9) return;
+        const step = stepFor(s);
+        const why = tbWhyNot(ed.steps, i, step);
+        const lab = TB_SETS[s].toUpperCase() + ' · ' + tbSetLabel(s, i);
+        sets.appendChild(chip(lab, false, why, function () { tbPlace(ed.steps, step); ed.test = null; ed.msg = ''; ed.run = 0; paint(); }, TB_COL[TB_SETS[s]]));
+      });
+    }
+    TB_PITS.forEach(function (p, k) { pits.appendChild(chip(Math.abs(p).toFixed(1) + ' M', ed.pit === k, null, function () { ed.pit = k; ed.test = null; paint(); })); });
+    $('tbTest').classList.toggle('off', !full); $('tbRide').classList.toggle('off', !full); $('tbSave').classList.toggle('off', !full);
+    $('tbCode').value = full ? tbEncode(ed) : '';
+    $('tbMsg').textContent = ed.msg || (ed.test ? (ed.test.ok ? 'Test ride: clean, top to bottom.' : 'Test ride: the ghost stalled at the red marker (set ' + (ed.test.slot + 1) + '). Undo back to it and change something.') : '');
+    paintSaved(); drawMap();
+    keepFocus();
+  }
+  function paintSaved() {
+    const box = $('tbSaved'); box.innerHTML = '';
+    tbSaved().forEach(function (L, j) {
+      const row = document.createElement('div'); row.className = 'tbSavedRow';
+      row.appendChild(chip(L.name.toUpperCase(), false, null, function () {
+        const d = tbDecode(L.code); if (!d) return;
+        ed.name = L.name; ed.pit = d.pit; ed.steps = d.steps; ed.test = null; ed.msg = 'Loaded ' + L.name + '.'; $('tbName').value = L.name; paint();
+      }));
+      row.appendChild(chip('✕', false, null, function () { const l = tbSaved(); l.splice(j, 1); tbSaveList(l); ed.msg = 'Deleted ' + L.name + '.'; paint(); }));
+      box.appendChild(row);
+    });
+  }
+  function drawMap() {
+    const W = map.width, H = map.height;
+    ctx.fillStyle = '#1c241d'; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = 'rgba(255,80,60,.25)'; ctx.lineWidth = 1;
+    const sx = 1.6;
+    ctx.beginPath(); ctx.moveTo(W / 2 - 91 * sx, 0); ctx.lineTo(W / 2 - 91 * sx, H); ctx.moveTo(W / 2 + 91 * sx, 0); ctx.lineTo(W / 2 + 91 * sx, H); ctx.stroke();
+    if (ed.test && ed.test.pts) {      // the real line, after a test ride
+      const P = ed.test.pts, E = ed.test.end, sy = (H - 20) / E;
+      ctx.strokeStyle = '#7a6446'; ctx.lineWidth = 5; ctx.beginPath();
+      P.forEach(function (p, k) { const x = W / 2 + p[0] * sx, y = 10 + p[1] * sy; if (k) ctx.lineTo(x, y); else ctx.moveTo(x, y); });
+      ctx.stroke();
+      ed.test.jumps.forEach(function (j) { ctx.fillStyle = TB_COL[j[2]]; ctx.fillRect(W / 2 + j[3] * sx - 7, 10 + j[0] * sy - 2, 14, Math.max(4, (j[1] - j[0]) * sy + 4)); });
+      if (!ed.test.ok) { const y = 10 + ed.test.reached * sy; ctx.fillStyle = '#ff3b2f'; ctx.beginPath(); ctx.arc(W / 2 + ed.test.rx * sx, y, 8, 0, 7); ctx.fill(); }
+      return;
+    }
+    // schematic while building: heading and drift from the picks so far
+    const D2R = Math.PI / 180; let h = 0, x = 0, d = 90;
+    const pts = [[0, 0], [0, 90]], blocks = [];
+    for (let i = 0; i < ed.steps.length; i++) {
+      const st = ed.steps[i], mv = tbRunMoves(st, i), b = tbBlock(st.set, i);
+      const seg = function (len, dh) { const n = Math.max(1, Math.ceil(len / 4)); for (let k = 0; k < n; k++) { h += dh / n; x += Math.tan(h * D2R) * len / n; d += len / n; pts.push([x, d]); } };
+      if (mv) mv.forEach(function (m) { if (m.turn === undefined) seg(m.straight || 0, 0); else seg(fixedMoveLen(m), m.turn); });
+      else seg(b.pre || 2, 0);
+      const d0 = d; seg(12, 0); const x0 = x; seg(b.gap, b.hip || 0); seg(28, 0);
+      blocks.push([d0 + 12, d0 + 12 + b.gap, TB_SETS[st.set], x0]);
+    }
+    const E = Math.max(1300, d + 60), sy = (H - 20) / E;
+    ctx.strokeStyle = '#7a6446'; ctx.lineWidth = 5; ctx.beginPath();
+    pts.forEach(function (p, k) { const X = W / 2 + p[0] * sx, Y = 10 + p[1] * sy; if (k) ctx.lineTo(X, Y); else ctx.moveTo(X, Y); });
+    ctx.stroke();
+    blocks.forEach(function (j) { ctx.fillStyle = TB_COL[j[2]]; ctx.fillRect(W / 2 + j[3] * sx - 7, 10 + j[0] * sy - 2, 14, Math.max(4, (j[1] - j[0]) * sy + 4)); });
+    ctx.fillStyle = '#e7c27a'; ctx.beginPath(); ctx.arc(W / 2 + x * sx, 10 + d * sy, 5, 0, 7); ctx.fill();
+  }
+  function testRide() {
+    if (ed.steps.length < TB_N) return;
+    ed.msg = 'Test riding...'; paint();
+    setTimeout(function () {
+      tbBuild(ed);
+      const g = mixGhostRide();
+      const pts = [], E = lineEndNow();
+      for (let t = 0; t < E + 40; t += 3) pts.push([trackCenter(t), t]);
+      const jumps = MOD.map(function (m, k) { return [m.L, m.M, TB_SETS[ed.steps[k].set], trackCenter(m.L)]; });
+      let slot = 0; for (let k = 0; k < MOD.length; k++) if (g.reached >= MOD[k].b - 1) slot = k;
+      ed.test = { ok: g.ok, reached: g.reached, rx: trackCenter(g.reached), pts: pts, end: E + 40, jumps: jumps, slot: slot };
+      ed.msg = ''; paint();
+    }, 30);
+  }
+  function save() {
+    if (ed.steps.length < TB_N) return;
+    const name = ($('tbName').value || '').trim().slice(0, 18) || ('My Line ' + (tbSaved().length + 1));
+    const l = tbSaved().filter(function (L) { return L.name !== name; });
+    if (l.length >= 4) { ed.msg = 'Four lines saved already. Delete one below first.'; paint(); return; }
+    l.push({ name: name, code: tbEncode(ed) }); tbSaveList(l);
+    ed.name = name; $('tbName').value = name;
+    ed.msg = 'Saved. ' + name + ' is in the line picker now (L1 / R1).'; paint();
+  }
+  function ride() {
+    if (ed.steps.length < TB_N) return;
+    ed.name = ($('tbName').value || '').trim().slice(0, 18) || 'my line';
+    tbBuild(ed); markLine(ed.name);
+    close(); try { respawn(4, 14); } catch (e) {}
+  }
+  function loadCode() {
+    const d = tbDecode($('tbCode').value);
+    if (!d) { ed.msg = "That code doesn't read as a Woodline line."; paint(); return; }
+    ed.pit = d.pit; ed.steps = d.steps; ed.test = null; ed.msg = 'Code loaded.'; paint();
+  }
+  function open(ev) {
+    if (ev) { ev.stopPropagation(); ev.preventDefault(); }
+    window.__builderOpen = true; window.__settingsOpen = true;
+    page.classList.add('open'); paint(); focusFirst();
+  }
+  function close(ev) {
+    if (ev) { ev.stopPropagation(); ev.preventDefault(); }
+    page.classList.remove('open');
+    setTimeout(function () { window.__builderOpen = false; window.__settingsOpen = false; }, 0);
+  }
+  btn.addEventListener('click', open);
+  page.addEventListener('click', function (ev) { ev.stopPropagation(); });
+  $('tbBack').addEventListener('click', close);
+  $('tbUndo').addEventListener('click', function (ev) { ev.stopPropagation(); tbUndo(ed.steps); ed.test = null; ed.msg = ''; paint(); });
+  $('tbFill').addEventListener('click', function (ev) { ev.stopPropagation(); tbFill(ed.steps, (Math.random() * 4294967296) >>> 0); ed.test = null; ed.msg = ''; paint(); });
+  $('tbClear').addEventListener('click', function (ev) { ev.stopPropagation(); ed.steps = []; ed.test = null; ed.msg = ''; paint(); });
+  $('tbTest').addEventListener('click', function (ev) { ev.stopPropagation(); testRide(); });
+  $('tbSave').addEventListener('click', function (ev) { ev.stopPropagation(); save(); });
+  $('tbRide').addEventListener('click', function (ev) { ev.stopPropagation(); ride(); });
+  $('tbLoad').addEventListener('click', function (ev) { ev.stopPropagation(); loadCode(); });
+  ['tbName', 'tbCode'].forEach(function (id) { $(id).addEventListener('keydown', function (ev) { ev.stopPropagation(); }, true); });
+  // ---- controller / keyboard: D-pad or arrows move, X / Enter picks, Circle / Backspace undoes
+  function focusables() { return Array.prototype.slice.call(page.querySelectorAll('.tbF')).filter(function (e) { return e.offsetParent !== null; }); }
+  function setFocus(el) { if (focusEl) focusEl.classList.remove('foc'); focusEl = el; if (el) { el.classList.add('foc'); el.scrollIntoView({ block: 'nearest' }); } }
+  function focusFirst() { const f = focusables(); setFocus(f.find(function (e) { return e.parentElement && e.parentElement.id === 'tbSets' && !e.classList.contains('off'); }) || f[0]); }
+  function keepFocus() { if (!focusEl || !document.body.contains(focusEl) || focusEl.offsetParent === null) { if (window.__builderOpen) focusFirst(); } }
+  function move(dx, dy) {
+    const f = focusables(); if (!focusEl) { setFocus(f[0]); return; }
+    const a = focusEl.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2;
+    let best = null, bd = 1e9;
+    f.forEach(function (e) {
+      if (e === focusEl) return;
+      const r = e.getBoundingClientRect(), x = r.left + r.width / 2 - ax, y = r.top + r.height / 2 - ay;
+      const along = x * dx + y * dy; if (along <= 4) return;
+      const across = Math.abs(x * dy - y * dx);
+      const d = along + across * 2.5;
+      if (d < bd) { bd = d; best = e; }
+    });
+    if (best) setFocus(best);
+  }
+  function act() { if (focusEl) { if (focusEl.tagName === 'INPUT') focusEl.focus(); else focusEl.click(); } }
+  function undo() { $('tbUndo').click(); }
+  addEventListener('keydown', function (ev) {
+    if (!window.__builderOpen) return;
+    const k = ev.code;
+    if (k === 'Escape') { close(ev); return; }
+    if (k === 'ArrowLeft') move(-1, 0); else if (k === 'ArrowRight') move(1, 0);
+    else if (k === 'ArrowUp') move(0, -1); else if (k === 'ArrowDown') move(0, 1);
+    else if (k === 'Enter' || k === 'Space') act(); else if (k === 'Backspace') undo(); else return;
+    ev.preventDefault(); ev.stopPropagation();
+  }, true);
+  const edge = {};
+  window.builderPad = function (pad) {
+    const b = function (i) { return !!(pad.buttons[i] && pad.buttons[i].pressed); };
+    const ax = pad.axes[0] || 0, ay = pad.axes[1] || 0;
+    const st = { u: b(12) || ay < -0.6, d: b(13) || ay > 0.6, l: b(14) || ax < -0.6, r: b(15) || ax > 0.6, x: b(0), o: b(1), back: b(8) || b(9) };
+    if (st.u && !edge.u) move(0, -1); if (st.d && !edge.d) move(0, 1);
+    if (st.l && !edge.l) move(-1, 0); if (st.r && !edge.r) move(1, 0);
+    if (st.x && !edge.x) act(); if (st.o && !edge.o) undo(); if (st.back && !edge.back) close();
+    Object.assign(edge, st);
+  };
+  window.__builder = { open: open, close: close, ed: ed, paint: paint };
+})();
+
 
 (function () {
   function bind(id, fn) {
@@ -7441,6 +8594,7 @@ const RIDER = (function () {
   const TD18 = { bx: -0.05, bz: -0.02, by: -0.03, yaw: 0.0, bend: [0.10, 0.12, 0.10, 0.06, 0.08, 0.00, -0.10], twist: [0, 0, 0, 0, 0] };
   const TD_BX = -0.05, TD_BZ = -0.02, TD_BY = -0.03, R16SEAT = 0.15, TD_YAW = 0.45, TD_NECK = 0.55, TD_HEAD = 0.55, TB_UP = 0.46, TB_BACK = 0.02;
   let SP = [], bendX = null, bendS = null, twY = null, SM_BACK = 1.0;
+  let SM_LEG_REACH = 0.965, SM_LEG_IN = 0.02, SM_LEG_LIFT = 0.10;
   function addBend(i, a) { bendX[SP[i]] += a; }
   function addTwist(i, a) { twY[SP[i]] += a; }                     // R16: spine twist about each bone's own axis
   const _twA = new THREE.Vector3();
@@ -7861,21 +9015,22 @@ const RIDER = (function () {
       const hold = Math.min(1, smooth01(0.25, 0.50, p) * (1 - smooth01(0.78, 1.0, p)));
       const amt = Math.max(ease * 0.7, hold);
       // pelvis: up and back along seat-tube, slight right (forward foot)
-      const back = 0.40 * amt;
-      const up   = 0.16 * amt;
-      const lat  = 0.10 * amt;
+      const RT = bike.tdKind === 'fl' ? window.R32TD : window.R33TD;
+      const back = RT.back * amt;
+      const up   = RT.up * amt;
+      const lat  = RT.lat * amt;
       bodyPos.addScaledVector(kZ, -back).addScaledVector(kY, up).addScaledVector(kX, lat);
       // dynamic chest twist: 70% of current bar turn (trkBars is signed, same direction as bars)
       const barYaw = bike.trkBars || 0;
-      const chestYaw = 0.70 * barYaw;
+      const chestYaw = RT.chest * barYaw;
       qB.multiply(_qa.setFromAxisAngle(AXY, chestYaw));
       // side-lean around the head tube in the same direction as the bar turn
-      qB.multiply(_qa.setFromAxisAngle(AXZ, Math.sign(barYaw || tdS) * 0.38 * amt));
+      qB.multiply(_qa.setFromAxisAngle(AXZ, Math.sign(barYaw || tdS) * RT.lean * amt));
       // strong waist hinge so chest/head stay low toward the ground/front wheel
-      qB.multiply(_qa.setFromAxisAngle(AXX, -1.30 * amt));
+      qB.multiply(_qa.setFromAxisAngle(AXX, -RT.hinge * amt));
       // spine: strong forward hinge on lower/mid
-      addBend(0, 0.60 * amt); addBend(1, 0.65 * amt); addBend(2, 0.40 * amt); addBend(3, 0.18 * amt);
-      addBend(4, 0.04 * amt); addBend(5, -0.08 * amt);
+      addBend(0, RT.b0 * amt); addBend(1, RT.b1 * amt); addBend(2, RT.b2 * amt); addBend(3, RT.b3 * amt);
+      addBend(4, (RT.n4 === undefined ? 0.04 : RT.n4) * amt); addBend(5, (RT.n5 === undefined ? -0.08 : RT.n5) * amt);
       // additional upper-spine twist to reinforce the chest facing the bars
       for (let i = 3; i < 6; i++) addTwist(i, chestYaw * 0.25);
     }
@@ -8063,7 +9218,7 @@ const RIDER = (function () {
       // tailwhip: feet come off and hang under the hips
       const fr = frelL[s];
       if (tsm > 0.02) {
-        _hov.copy(Lg.H).addScaledVector(kZ, (Lg.l1 + Lg.l2) * 0.98).addScaledVector(kX, sg * 0.05).addScaledVector(kY, 0.02);
+        _hov.copy(Lg.H).addScaledVector(kZ, (Lg.l1 + Lg.l2) * SM_LEG_REACH).addScaledVector(kX, -sg * SM_LEG_IN).addScaledVector(kY, (Lg.l1 + Lg.l2) * SM_LEG_LIFT);
         Lg.A.copy(_hov);
       } else {
         _hov.set(sg * 0.16, -0.66, 0.10).applyQuaternion(qB).add(bodyPos);
@@ -8071,10 +9226,10 @@ const RIDER = (function () {
         Lg.A.copy(_v3);
       }
       _pole.copy(frameZ).multiplyScalar(-1).addScaledVector(frameX, sg * 0.30);
-      if (tsm > 0.02) _pole.copy(kY);
+      if (tsm > 0.02) _pole.copy(kY).multiplyScalar(-1);
       if (ttd > 0.08) _pole.copy(frameZ).multiplyScalar(-1).addScaledVector(frameX, sg * 0.22).addScaledVector(frameY, 0.40);
       Lg.pole = Lg.pole || new THREE.Vector3(); Lg.pole.copy(_pole);
-      solve2(Lg.H, Lg.A, Lg.l1, Lg.l2, _pole, Lg.prevPP, Lg.K, 1.12, ikOut);
+      solve2(Lg.H, Lg.A, Lg.l1, Lg.l2, _pole, Lg.prevPP, Lg.K, tsm > 0.02 ? 1.0 : 1.12, ikOut);
       if (ttd > 0.08) {
         _t1.subVectors(ikOut.end, Lg.H);
         _t2.subVectors(Lg.K, Lg.H);
