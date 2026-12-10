@@ -625,6 +625,12 @@
 #dpad .db { position:absolute; width:26px; height:26px; background:rgba(255,255,255,.12); border:2px solid rgba(255,255,255,.4);
   color:#fff; font:700 11px sans-serif; pointer-events:auto; touch-action:none; display:flex; align-items:center; justify-content:center; border-radius:5px; box-sizing:border-box; }
 #dpad .db.on { background:rgba(255,255,255,.4); }
+/* R28: Select / Start, top middle (Select = back to the intro screen, Start = restart the run) */
+.sysBtn { position:absolute; top:12px; width:72px; height:28px; border-radius:14px; background:rgba(255,255,255,.10); border:2px solid rgba(255,255,255,.35);
+  color:#fff; font:700 11px sans-serif; letter-spacing:.08em; pointer-events:auto; touch-action:none; display:flex; align-items:center; justify-content:center; box-sizing:border-box; }
+.sysBtn.on { background:rgba(255,255,255,.45); }
+#btnSelect { left:calc(50% - 80px); }
+#btnStart { left:calc(50% + 8px); }
 #dpU { left:26px; top:0; }
 #dpD { left:26px; bottom:0; }
 #dpL { left:0; top:26px; }
@@ -650,6 +656,8 @@
   <div class="faceBtn" id="btnX">X</div>
   <div class="faceBtn" id="btnB">B</div>
   <div class="faceBtn" id="btnA">A</div>
+  <div class="sysBtn" id="btnSelect">SELECT</div>
+  <div class="sysBtn" id="btnStart">START</div>
 </div>
 <div id="hud"></div>
 <div id="ht"><div class="rail"></div><div class="now"></div><div class="run"></div></div>
@@ -3642,6 +3650,8 @@ function readInput() {
     el.addEventListener('pointerup', function () { el.classList.remove('on'); });
     el.addEventListener('pointercancel', function () { el.classList.remove('on'); });
   }
+  dpad('btnSelect', function () { backToIntro(); });                       // R28: same as the controller's Select
+  dpad('btnStart', function () { if (started) respawn(4, 14); else start(); });   // R28: same as Start (restart the run)
   dpad('dpU', function () { riderViewUp(); });
   dpad('dpD', function () { riderViewDown(); });
   dpad('dpL', function () { toggleFullscreen(); });
@@ -8185,7 +8195,7 @@ let fpsFrames = 0, fpsLast = performance.now(), fpsVal = 0;
 const fpsEl = document.createElement('div');
 fpsEl.style.cssText = 'position:fixed;top:8px;right:8px;z-index:70;color:#fff;font:12px monospace;background:rgba(0,0,0,.5);padding:4px 8px;border-radius:4px;pointer-events:none';
 document.body.appendChild(fpsEl);
-if (HAS_TOUCH) { fpsEl.style.right = 'auto'; fpsEl.style.left = '50%'; fpsEl.style.transform = 'translateX(-50%)'; }   // R26: clear of R2
+if (HAS_TOUCH) { fpsEl.style.right = 'auto'; fpsEl.style.left = '50%'; fpsEl.style.top = '46px'; fpsEl.style.transform = 'translateX(-50%)'; }   // R26: clear of R2
 // R26: per-frame tree culling (see comment at the call site)
 const R26 = { list: null, fr: new THREE.Frustum(), pm: new THREE.Matrix4(), sph: new THREE.Sphere(), c: new THREE.Vector3() };
 function r26Init() {
