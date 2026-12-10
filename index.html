@@ -3053,6 +3053,26 @@ function playTopCheer() {
   one(-0.7, t0);
   one(0.7, t0 + 0.08);
 }
+// R27 (Mike): no sound on mobile. On a phone the game starts from a touch-control press read in the frame loop,
+// which is NOT a user gesture, so the AudioContext was created suspended and never allowed to play. Browsers only
+// let audio start inside a real tap/click/key handler (on touch, the finger LIFT counts, not the press). So on every
+// real gesture: create the audio if the ride has started, and resume it if it's suspended. Also resume when the tab
+// comes back to the foreground (Android suspends audio when you switch apps).
+(function () {
+  function unlock() {
+    try {
+      if (!SFX.on && typeof started !== 'undefined' && started) initAudio();
+      const c = SFX.ctx;
+      if (c && c.state !== 'running') {
+        c.resume();
+        const b = c.createBuffer(1, 1, 22050), s = c.createBufferSource();   // one silent sample: unlocks iOS too
+        s.buffer = b; s.connect(c.destination); s.start(0);
+      }
+    } catch (e) {}
+  }
+  ['pointerup', 'touchend', 'click', 'keydown', 'mousedown'].forEach(function (ev) { addEventListener(ev, unlock, true); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && SFX.ctx && SFX.ctx.state !== 'running') { try { SFX.ctx.resume(); } catch (e) {} } });
+})();
 function initAudio() {
   if (SFX.on) return;
   let ctx;
